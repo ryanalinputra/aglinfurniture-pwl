@@ -2,44 +2,51 @@
 
 namespace Database\Factories;
 
+use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
  */
 class UserFactory extends Factory
 {
-    /**
-     * The current password being used by the factory.
-     */
     protected static ?string $password;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'name' => fake()->name(),
-            'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'nama_lengkap' => fake()->name(),
+            'username' => fake()->unique()->userName(),
+            'password' => static::$password ??= Hash::make('password123'),
+            'no_hp' => fake()->numerify('0812########'),
+            'role' => Role::Kasir,
+            'status_aktif' => true,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function owner(): static
     {
         return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+            'role' => Role::Owner,
+        ]);
+    }
+
+    public function kasir(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => Role::Kasir,
+        ]);
+    }
+
+    public function nonaktif(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'status_aktif' => false,
         ]);
     }
 }
