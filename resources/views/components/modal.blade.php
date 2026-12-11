@@ -1,0 +1,60 @@
+@props([
+    'name',
+    'title' => '',
+    'maxWidth' => 'max-w-[580px]',
+])
+
+<div
+    x-data="{ open: false }"
+    x-on:open-modal.window="if ($event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = true"
+    x-on:close-modal.window="if (! $event.detail || $event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = false"
+    x-on:keydown.escape.window="open = false"
+    x-show="open"
+    x-cloak
+    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+>
+    <div
+        x-show="open"
+        x-transition:enter="transition-opacity duration-150 ease-[var(--ease-ui-out)]"
+        x-transition:enter-start="opacity-0"
+        x-transition:enter-end="opacity-100"
+        x-transition:leave="transition-opacity duration-150 ease-[var(--ease-ui-out)]"
+        x-transition:leave-start="opacity-100"
+        x-transition:leave-end="opacity-0"
+        class="modal-backdrop fixed inset-0"
+        x-on:click="open = false"
+    ></div>
+
+    <div
+        x-show="open"
+        x-transition:enter="transition-[transform,opacity] duration-[170ms] ease-[var(--ease-ui-out)]"
+        x-transition:enter-start="opacity-95 scale-[0.97] translate-y-1"
+        x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+        x-transition:leave="transition-[transform,opacity] duration-150 ease-[var(--ease-ui-out)]"
+        x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+        x-transition:leave-end="opacity-0 scale-[0.97] translate-y-1"
+        class="motion-panel modal-dialog relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[24px] border border-[var(--color-border-subtle)] bg-white {{ $maxWidth }}"
+    >
+        @if ($title !== '')
+            <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-6 py-4">
+                <h3 class="text-[1.0625rem] leading-[1.25] font-bold tracking-[-0.01em] text-[var(--color-ink-primary)]">
+                    {{ $title }}
+                </h3>
+                <button
+                    type="button"
+                    x-on:click="open = false"
+                    class="motion-press inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-[var(--color-ink-muted)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink-primary)] active:scale-[0.97]"
+                    aria-label="Tutup dialog"
+                >
+                    <x-lucide-x class="ui-icon size-4" stroke-width="2" />
+                </button>
+            </div>
+        @endif
+
+        <div class="p-6">
+            {{ $slot }}
+        </div>
+    </div>
+</div>

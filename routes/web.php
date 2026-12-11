@@ -1,7 +1,47 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Owner\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login.attempt');
+});
+
+Route::middleware(['auth', 'active_user'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/', HomeController::class)->name('home');
+
+    Route::middleware('role:Kasir')->group(function () {
+        // TODO(Intar): ganti closure placeholder ini dengan [PosController::class, 'index'] pada Phase 4.
+        Route::get('/kasir/pos', function () {
+            return view('layouts.placeholder', [
+                'title' => 'Kasir POS',
+                'subtitle' => 'Layar transaksi kasir siap dihubungkan pada modul POS.',
+            ]);
+        })->name('pos.index');
+    });
+
+    Route::prefix('owner')
+        ->name('owner.')
+        ->middleware('role:Owner')
+        ->group(function () {
+            // TODO(Intar): ganti closure placeholder ini dengan Owner\DashboardController pada Phase 5.
+            Route::get('/', function () {
+                return view('layouts.placeholder', [
+                    'title' => 'Dashboard Owner',
+                    'subtitle' => 'Ringkasan performa toko dan peringatan stok siap dihubungkan pada Phase 5.',
+                ]);
+            })->name('dashboard');
+
+            Route::resource('users', UserController::class)->except(['show', 'destroy']);
+            Route::patch('/users/{user}/aktivasi', [UserController::class, 'toggleAktif'])
+                ->name('users.toggle-aktif');
+            Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
+                ->name('users.reset-password');
+        });
 });

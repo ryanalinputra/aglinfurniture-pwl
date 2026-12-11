@@ -21,7 +21,7 @@ class UserFactory extends Factory
     {
         return [
             'nama_lengkap' => fake()->name(),
-            'username' => fake()->unique()->userName(),
+            'username' => preg_replace('/[^a-zA-Z0-9_-]/', '_', fake()->unique()->userName()),
             'password' => static::$password ??= Hash::make('password123'),
             'no_hp' => fake()->numerify('0812########'),
             'role' => Role::Kasir,

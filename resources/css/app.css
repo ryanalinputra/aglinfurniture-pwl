@@ -136,6 +136,10 @@
   [role="button"] {
     -webkit-tap-highlight-color: transparent;
   }
+
+  [x-cloak] {
+    display: none !important;
+  }
 }
 
 @layer components {
