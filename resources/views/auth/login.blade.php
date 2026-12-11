@@ -1,6 +1,12 @@
 <x-layouts.guest title="Masuk Sistem">
-    <div class="login-panel rounded-[26px] border border-transparent bg-white p-7 shadow-[var(--shadow-md)] sm:p-8">
-        <div class="mb-6">
+    <div
+        x-data="{ submitting: false }"
+        class="login-panel rounded-[26px] border border-transparent bg-white p-7 shadow-[var(--shadow-md)] sm:p-8"
+    >
+        <div class="mb-6 flex flex-col items-start">
+            <div class="mb-4 flex h-14 w-14 items-center justify-center rounded-[16px] border border-transparent bg-[var(--color-canvas-cloud)] shadow-[var(--shadow-border)]">
+                <x-aglin-mark size="h-9 w-9" />
+            </div>
             <h1 class="text-[1.375rem] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--color-ink-primary)]">
                 Masuk ke AGLIN POS
             </h1>
@@ -16,7 +22,12 @@
             </div>
         @endif
 
-        <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4">
+        <form
+            method="POST"
+            action="{{ route('login.attempt') }}"
+            x-on:submit="submitting = true"
+            class="space-y-4"
+        >
             @csrf
 
             <div>
@@ -68,10 +79,12 @@
 
             <button
                 type="submit"
-                class="login-submit motion-press mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-colors duration-150 hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
+                :disabled="submitting"
+                class="login-submit motion-press mt-2 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-sm font-semibold text-white shadow-[var(--shadow-sm)] transition-colors duration-150 hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97] disabled:cursor-wait disabled:opacity-75"
             >
-                <x-lucide-log-in class="ui-icon size-[18px]" stroke-width="1.9" />
-                Masuk
+                <x-lucide-log-in x-show="!submitting" class="ui-icon size-[18px]" stroke-width="1.9" />
+                <x-lucide-loader-circle x-show="submitting" x-cloak class="ui-icon size-[15px] animate-spin" stroke-width="2.2" />
+                <span x-text="submitting ? 'Memproses...' : 'Masuk'">Masuk</span>
             </button>
         </form>
     </div>

@@ -7,10 +7,10 @@
     $rawStatus = $status instanceof \BackedEnum ? $status->value : (string) $status;
 
     $resolvedVariant = $variant ?? match ($rawStatus) {
-        'Lunas', 'Selesai', 'Aktif' => 'success',
-        'Belum Lunas', 'Menipis' => 'warning',
-        'Dibatalkan', 'Habis', 'Nonaktif' => 'danger',
-        'Dikirim', 'Bonus', 'Kasir' => 'info',
+        'Lunas', 'Selesai', 'Aktif', 'Sudah Diambil', 'Cash', 'Transfer' => 'success',
+        'Belum Lunas', 'Menipis', 'Tempo', 'Belum Diambil' => 'warning',
+        'Dibatalkan', 'Habis', 'Nonaktif', 'Rusak', 'Hilang' => 'danger',
+        'Dikirim', 'Bonus', 'Kasir', 'Display', 'Retur Supplier' => 'info',
         'Owner' => 'primary',
         default => 'neutral',
     };

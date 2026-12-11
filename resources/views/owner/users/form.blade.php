@@ -158,6 +158,12 @@
                 </div>
             @endif
 
+            @if ($isEdit && $user->id_user === auth()->user()->id_user)
+                <div class="rounded-[12px] border border-[var(--color-aglin-navy-border)] bg-[var(--color-aglin-navy-soft)] px-3.5 py-2.5 text-xs text-[var(--color-aglin-navy)]">
+                    Anda sedang menyunting akun Anda sendiri. Peran Owner dan status aktif tidak dapat diturunkan atau dinonaktifkan dari akun ini.
+                </div>
+            @endif
+
             <div class="flex items-center justify-end gap-2 border-t border-[var(--color-border-subtle)] pt-4">
                 <a
                     href="{{ route('owner.users.index') }}"

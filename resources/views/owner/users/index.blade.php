@@ -1,11 +1,15 @@
 <x-layouts.app title="Manajemen Pengguna">
+    @php
+        $hasFilters = $filters['q'] !== '' || $filters['role'] !== '' || $filters['status'] !== '';
+    @endphp
+
     <div
         x-data="{
             resetAction: '',
             resetNama: '',
-            openReset(action, nama) {
-                this.resetAction = action;
-                this.resetNama = nama;
+            openResetFromButton(el) {
+                this.resetAction = el.dataset.action || '';
+                this.resetNama = el.dataset.nama || '';
                 $dispatch('open-modal', 'reset-password-modal');
             }
         }"
@@ -29,14 +33,22 @@
             </a>
         </div>
 
+        @if ($errors->any())
+            <div class="flex items-start gap-2.5 rounded-[12px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3.5 py-3 text-[0.8125rem] font-medium text-[var(--color-danger-text)]">
+                <x-lucide-triangle-alert class="ui-icon mt-0.5 size-4 shrink-0" stroke-width="2" />
+                <span>{{ $errors->first() }}</span>
+            </div>
+        @endif
+
         <form method="GET" action="{{ route('owner.users.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-4">
-            <div class="sm:col-span-2">
+            <div class="relative flex items-center sm:col-span-2">
+                <x-lucide-search class="ui-icon pointer-events-none absolute left-3 size-[15px] text-[var(--color-ink-muted)]" stroke-width="1.8" />
                 <input
                     type="text"
                     name="q"
                     value="{{ $filters['q'] }}"
                     placeholder="Cari nama, username, atau no. HP..."
-                    class="input h-[38px] w-full px-3 text-sm"
+                    class="input h-[38px] w-full pr-3 pl-9 text-sm"
                 >
             </div>
             <div>
@@ -61,6 +73,16 @@
                 >
                     Filter
                 </button>
+                @if ($hasFilters)
+                    <a
+                        href="{{ route('owner.users.index') }}"
+                        title="Reset filter"
+                        class="motion-press inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] border border-[var(--color-border-strong)] bg-white text-[var(--color-ink-secondary)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink-primary)] active:scale-[0.97]"
+                        aria-label="Reset filter"
+                    >
+                        <x-lucide-rotate-cw class="ui-icon size-3.5" stroke-width="1.9" />
+                    </a>
+                @endif
             </div>
         </form>
 
@@ -115,7 +137,9 @@
 
                                         <button
                                             type="button"
-                                            x-on:click="openReset('{{ route('owner.users.reset-password', $item) }}', '{{ e($item->nama_lengkap) }}')"
+                                            data-action="{{ route('owner.users.reset-password', $item) }}"
+                                            data-nama="{{ $item->nama_lengkap }}"
+                                            x-on:click="openResetFromButton($el)"
                                             class="motion-press inline-flex h-8 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-2.5 pl-2 text-xs font-semibold text-[var(--color-ink-primary)] transition-colors hover:bg-[var(--color-surface-subtle)] active:scale-[0.97]"
                                         >
                                             <x-lucide-lock class="ui-icon size-3.5" stroke-width="1.9" />

@@ -11,9 +11,9 @@
     @include('layouts.partials.flash')
 
     <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6">
-        <div class="absolute top-6 left-6 flex items-center gap-3 sm:top-7 sm:left-8">
+        <div class="absolute top-[18px] left-5 flex items-center gap-3 sm:top-7 sm:left-8">
             <div class="flex h-10 w-10 items-center justify-center rounded-[13px] border border-transparent bg-white shadow-[var(--shadow-border)]">
-                <x-aglin-mark class="h-6 w-6" />
+                <x-aglin-mark size="h-6 w-6" />
             </div>
             <div class="leading-none">
                 <div class="text-sm font-extrabold tracking-[0.14em] text-[var(--color-aglin-navy)]">AGLIN</div>

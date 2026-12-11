@@ -1,3 +1,47 @@
+@php
+    $user = auth()->user();
+    $isOwner = $user?->isOwner() ?? false;
+
+    $navGroups = $isOwner
+        ? [
+            [
+                ['route' => 'owner.dashboard', 'match' => 'owner.dashboard', 'label' => 'Dashboard', 'title' => 'Dashboard Owner', 'icon' => 'house'],
+                ['route' => 'katalog.index', 'match' => 'katalog.*', 'label' => 'Katalog Visual', 'title' => 'Katalog Visual', 'icon' => 'layout-grid'],
+                ['route' => 'transaksi.index', 'match' => 'transaksi.*', 'label' => 'Riwayat Transaksi', 'title' => 'Riwayat Transaksi', 'icon' => 'file-text'],
+            ],
+            [
+                ['route' => 'owner.barang-masuk.index', 'match' => 'owner.barang-masuk.*', 'label' => 'Barang Masuk', 'title' => 'Barang Masuk (Restok)', 'icon' => 'download'],
+                ['route' => 'owner.barang-keluar.index', 'match' => 'owner.barang-keluar.*', 'label' => 'Barang Keluar', 'title' => 'Barang Keluar Non-Jual', 'icon' => 'upload'],
+                ['route' => 'owner.hutang-supplier.index', 'match' => 'owner.hutang-supplier.*', 'label' => 'Hutang Supplier', 'title' => 'Hutang Supplier', 'icon' => 'wallet'],
+                ['route' => 'owner.stok-menipis.index', 'match' => 'owner.stok-menipis.*', 'label' => 'Stok Menipis', 'title' => 'Peringatan Stok Menipis', 'icon' => 'triangle-alert'],
+            ],
+            [
+                ['route' => 'owner.kategori.index', 'match' => 'owner.kategori.*', 'label' => 'Kategori', 'title' => 'Kategori Produk', 'icon' => 'tag'],
+                ['route' => 'owner.barang.index', 'match' => 'owner.barang.*', 'label' => 'Daftar Barang', 'title' => 'Daftar Barang', 'icon' => 'box'],
+                ['route' => 'owner.paket.index', 'match' => 'owner.paket.*', 'label' => 'Paket Bundling', 'title' => 'Paket Bundling', 'icon' => 'layers'],
+                ['route' => 'owner.supplier.index', 'match' => 'owner.supplier.*', 'label' => 'Supplier', 'title' => 'Data Supplier', 'icon' => 'users'],
+                ['route' => 'owner.pelanggan.index', 'match' => 'owner.pelanggan.*', 'label' => 'Pelanggan', 'title' => 'Data Pelanggan', 'icon' => 'users'],
+                ['route' => 'owner.users.index', 'match' => 'owner.users.*', 'label' => 'Pengguna', 'title' => 'Manajemen Pengguna', 'icon' => 'shield'],
+            ],
+            [
+                ['route' => 'owner.laporan.index', 'match' => 'owner.laporan.*', 'label' => 'Laporan', 'title' => 'Laporan Keuangan', 'icon' => 'chart-column'],
+                ['route' => 'owner.activity-logs.index', 'match' => 'owner.activity-logs.*', 'label' => 'Aktivitas', 'title' => 'Riwayat Aktivitas', 'icon' => 'clock'],
+            ],
+        ]
+        : [
+            [
+                ['route' => 'pos.index', 'match' => 'pos.*', 'label' => 'Kasir POS', 'title' => 'Kasir POS', 'icon' => 'monitor'],
+                ['route' => 'katalog.index', 'match' => 'katalog.*', 'label' => 'Katalog Visual', 'title' => 'Katalog Visual', 'icon' => 'layout-grid'],
+                ['route' => 'transaksi.index', 'match' => 'transaksi.*', 'label' => 'Riwayat Transaksi', 'title' => 'Riwayat Transaksi', 'icon' => 'file-text'],
+            ],
+        ];
+
+    $visibleGroups = collect($navGroups)
+        ->map(fn (array $items) => array_values(array_filter($items, fn (array $item) => Route::has($item['route']))))
+        ->filter(fn (array $items) => count($items) > 0)
+        ->values();
+@endphp
+
 <aside
     class="nav-rail nav-drawer fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col justify-between bg-[var(--color-shell-mist)] px-3 py-4 shadow-[var(--shadow-md)] min-[961px]:static min-[961px]:w-[76px] min-[961px]:translate-x-0 min-[961px]:items-center min-[961px]:px-0 min-[961px]:py-3.5 min-[961px]:shadow-none"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full min-[961px]:translate-x-0'"
@@ -10,7 +54,7 @@
                 class="nav-rail-brand flex h-10 w-10 items-center justify-center rounded-[13px] border border-transparent bg-white shadow-[var(--shadow-border)]"
                 title="AGLIN Furniture"
             >
-                <x-aglin-mark class="h-6 w-6" />
+                <x-aglin-mark size="h-6 w-6" />
             </a>
             <button
                 type="button"
@@ -23,59 +67,29 @@
         </div>
 
         <nav class="flex flex-col gap-1.5 min-[961px]:items-center">
-            @php
-                $user = auth()->user();
-                $isOwner = $user?->isOwner() ?? false;
-            @endphp
+            @foreach ($visibleGroups as $groupIndex => $items)
+                @if ($groupIndex > 0)
+                    <div class="my-1 h-px w-full bg-[var(--color-border-strong)]/60 min-[961px]:w-5"></div>
+                @endif
 
-            @if ($isOwner)
-                @if (Route::has('owner.dashboard'))
-                    @php $active = request()->routeIs('owner.dashboard'); @endphp
+                @foreach ($items as $item)
+                    @php
+                        $active = request()->routeIs($item['match']);
+                        $stroke = $active ? '2.1' : '1.75';
+                    @endphp
                     <a
-                        href="{{ route('owner.dashboard') }}"
-                        title="Dashboard Owner"
+                        href="{{ route($item['route']) }}"
+                        title="{{ $item['title'] }}"
                         class="nav-rail-btn motion-press group relative flex h-10 items-center gap-3 rounded-[11px] px-3 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0 {{ $active ? 'border border-transparent bg-white text-[var(--color-aglin-navy)] shadow-[var(--shadow-border)]' : 'text-[var(--color-ink-secondary)] hover:bg-white/70 hover:text-[var(--color-ink-primary)]' }}"
                     >
                         @if ($active)
                             <span class="hidden min-[961px]:block absolute -left-[18px] h-[14px] w-1 rounded-full bg-[var(--color-aglin-navy)]"></span>
                         @endif
-                        <x-lucide-house class="ui-icon size-[18px]" stroke-width="{{ $active ? '2.1' : '1.75' }}" />
-                        <span class="min-[961px]:hidden">Dashboard</span>
+                        <x-dynamic-component :component="'lucide-'.$item['icon']" class="ui-icon size-[18px]" :stroke-width="$stroke" />
+                        <span class="min-[961px]:hidden">{{ $item['label'] }}</span>
                     </a>
-                @endif
-
-                <div class="my-1 h-px w-full bg-[var(--color-border-strong)]/60 min-[961px]:w-5"></div>
-
-                @if (Route::has('owner.users.index'))
-                    @php $active = request()->routeIs('owner.users.*'); @endphp
-                    <a
-                        href="{{ route('owner.users.index') }}"
-                        title="Manajemen Pengguna"
-                        class="nav-rail-btn motion-press group relative flex h-10 items-center gap-3 rounded-[11px] px-3 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0 {{ $active ? 'border border-transparent bg-white text-[var(--color-aglin-navy)] shadow-[var(--shadow-border)]' : 'text-[var(--color-ink-secondary)] hover:bg-white/70 hover:text-[var(--color-ink-primary)]' }}"
-                    >
-                        @if ($active)
-                            <span class="hidden min-[961px]:block absolute -left-[18px] h-[14px] w-1 rounded-full bg-[var(--color-aglin-navy)]"></span>
-                        @endif
-                        <x-lucide-shield class="ui-icon size-[18px]" stroke-width="{{ $active ? '2.1' : '1.75' }}" />
-                        <span class="min-[961px]:hidden">Pengguna</span>
-                    </a>
-                @endif
-            @else
-                @if (Route::has('pos.index'))
-                    @php $active = request()->routeIs('pos.*'); @endphp
-                    <a
-                        href="{{ route('pos.index') }}"
-                        title="Kasir POS"
-                        class="nav-rail-btn motion-press group relative flex h-10 items-center gap-3 rounded-[11px] px-3 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0 {{ $active ? 'border border-transparent bg-white text-[var(--color-aglin-navy)] shadow-[var(--shadow-border)]' : 'text-[var(--color-ink-secondary)] hover:bg-white/70 hover:text-[var(--color-ink-primary)]' }}"
-                    >
-                        @if ($active)
-                            <span class="hidden min-[961px]:block absolute -left-[18px] h-[14px] w-1 rounded-full bg-[var(--color-aglin-navy)]"></span>
-                        @endif
-                        <x-lucide-monitor class="ui-icon size-[18px]" stroke-width="{{ $active ? '2.1' : '1.75' }}" />
-                        <span class="min-[961px]:hidden">Kasir POS</span>
-                    </a>
-                @endif
-            @endif
+                @endforeach
+            @endforeach
         </nav>
     </div>
 

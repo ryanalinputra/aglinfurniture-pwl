@@ -1,4 +1,14 @@
-<svg {{ $attributes->merge(['class' => 'h-7 w-7 shrink-0', 'viewBox' => '145 115 210 210', 'fill' => 'none', 'xmlns' => 'http://www.w3.org/2000/svg', 'aria-hidden' => 'true']) }}>
+@props([
+    'size' => 'h-7 w-7',
+])
+
+<svg {{ $attributes->merge([
+    'class' => "shrink-0 {$size}",
+    'viewBox' => '145 115 210 210',
+    'fill' => 'none',
+    'xmlns' => 'http://www.w3.org/2000/svg',
+    'aria-hidden' => 'true',
+]) }}>
     <g fill="#E67824">
         <path d="M 219.4 254 L 314 254 Q 319.5 254 321.3 259 L 324.45 266 L 214.0 266 Z" />
         <path d="M 214.0 266 L 324.45 266 L 328.5 275 L 209.95 275 Z" />

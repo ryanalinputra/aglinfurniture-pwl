@@ -10,7 +10,7 @@
 @endphp
 
 <header class="topbar flex h-[68px] shrink-0 items-center justify-between gap-3 px-3 pt-3 pb-2 min-[961px]:pr-5 min-[961px]:pl-1">
-    <div class="flex min-w-0 items-center gap-3">
+    <div class="flex min-w-0 flex-1 items-center gap-3">
         <button
             type="button"
             x-on:click="sidebarOpen = true"
@@ -20,15 +20,26 @@
             <x-lucide-menu class="ui-icon size-[18px]" stroke-width="1.8" />
         </button>
 
-        <div class="min-w-0">
-            <h1 class="truncate text-lg font-bold tracking-[-0.02em] text-[var(--color-ink-primary)] sm:text-[1.25rem]">
-                {{ $title ?? 'AGLIN Furniture' }}
-            </h1>
-        </div>
+        @if (isset($topbarSearch) && trim((string) $topbarSearch) !== '')
+            <div class="min-w-0 flex-1">
+                {{ $topbarSearch }}
+            </div>
+        @else
+            <div class="min-w-0">
+                <h1 class="truncate text-lg font-bold tracking-[-0.02em] text-[var(--color-ink-primary)] sm:text-[1.25rem]">
+                    {{ $title ?? 'AGLIN Furniture' }}
+                </h1>
+            </div>
+        @endif
     </div>
 
     <div class="flex shrink-0 items-center gap-2.5">
-        <div class="flex h-11 items-center gap-2.5 rounded-full border border-transparent bg-white pr-1.5 pl-3.5 shadow-[var(--shadow-border)]">
+        @if (isset($topbarActions) && trim((string) $topbarActions) !== '')
+            {{ $topbarActions }}
+        @endif
+
+        <div class="topbar-user-capsule flex h-11 items-center gap-2.5 rounded-full border border-transparent bg-white pr-1.5 pl-3.5 shadow-[var(--shadow-border)]">
+            <x-lucide-bell class="ui-icon hidden size-4 text-[var(--color-ink-secondary)] sm:inline-block" stroke-width="1.8" />
             <div class="hidden text-right leading-tight sm:block">
                 <div class="text-[0.8125rem] font-semibold text-[var(--color-ink-primary)]">
                     {{ $namaLengkap }}

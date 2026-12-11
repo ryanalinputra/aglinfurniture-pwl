@@ -1,8 +1,16 @@
 @props([
     'name',
     'title' => '',
-    'maxWidth' => 'max-w-[580px]',
+    'size' => 'md',
+    'maxWidth' => null,
 ])
+
+@php
+    $resolvedMaxWidth = $maxWidth ?? match ($size) {
+        'lg' => 'max-w-[760px]',
+        default => 'max-w-[580px]',
+    };
+@endphp
 
 <div
     x-data="{ open: false }"
@@ -35,7 +43,7 @@
         x-transition:leave="transition-[transform,opacity] duration-150 ease-[var(--ease-ui-out)]"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-[0.97] translate-y-1"
-        class="motion-panel modal-dialog relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[24px] border border-[var(--color-border-subtle)] bg-white {{ $maxWidth }}"
+        class="motion-panel modal-dialog relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[24px] border border-[var(--color-border-subtle)] bg-white {{ $resolvedMaxWidth }}"
     >
         @if ($title !== '')
             <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-6 py-4">
