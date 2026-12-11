@@ -25,3 +25,24 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# AI Agents, Skills, & Local Tooling
+/.agent/
+/.agents/
+/.claude/
+/.freebuff/
+/.gemini/
+/.impeccable/
+/.opencode/
+/.windsurf/
+/.copilot/
+/.github/copilot-instructions.md
+/opencode.json
+/boost.json
+/.mcp.json
+/mcp.json
+/skills-lock.json
+
+# Markdown documentation, docs folder & README
+/docs/
+*.md
