@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Owner\BarangKeluarController;
+use App\Http\Controllers\Owner\BarangMasukController;
+use App\Http\Controllers\Owner\HutangSupplierController;
+use App\Http\Controllers\Owner\StokMenipisController;
 use App\Http\Controllers\Owner\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,5 +47,30 @@ Route::middleware(['auth', 'active_user'])->group(function () {
                 ->name('users.toggle-aktif');
             Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
                 ->name('users.reset-password');
+
+            // Modul Inventori & Hutang Supplier (Alvis - Phase 3)
+            Route::get('/barang-masuk', [BarangMasukController::class, 'index'])
+                ->name('barang-masuk.index');
+            Route::get('/barang-masuk/create', [BarangMasukController::class, 'create'])
+                ->name('barang-masuk.create');
+            Route::post('/barang-masuk', [BarangMasukController::class, 'store'])
+                ->name('barang-masuk.store');
+            Route::get('/barang-masuk/{masuk}', [BarangMasukController::class, 'show'])
+                ->name('barang-masuk.show');
+            Route::post('/barang-masuk/{masuk}/pelunasan', [BarangMasukController::class, 'lunasi'])
+                ->name('barang-masuk.pelunasan');
+
+            Route::get('/hutang-supplier', [HutangSupplierController::class, 'index'])
+                ->name('hutang-supplier.index');
+
+            Route::get('/barang-keluar', [BarangKeluarController::class, 'index'])
+                ->name('barang-keluar.index');
+            Route::get('/barang-keluar/create', [BarangKeluarController::class, 'create'])
+                ->name('barang-keluar.create');
+            Route::post('/barang-keluar', [BarangKeluarController::class, 'store'])
+                ->name('barang-keluar.store');
+
+            Route::get('/stok-menipis', [StokMenipisController::class, 'index'])
+                ->name('stok-menipis.index');
         });
 });
