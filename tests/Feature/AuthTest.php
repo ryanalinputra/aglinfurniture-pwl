@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ActivityLog;
 use App\Models\User;
 use App\Services\Auth\AuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,6 +44,13 @@ class AuthTest extends TestCase
         $response->assertRedirect(route('owner.dashboard'));
         $this->assertAuthenticatedAs($owner);
         $this->assertNotSame($sessionSebelum, session()->getId());
+
+        $this->assertDatabaseHas('activity_logs', [
+            'id_user' => $owner->id_user,
+            'aksi' => 'LOGIN',
+            'modul' => 'auth',
+            'referensi_id' => (string) $owner->id_user,
+        ]);
     }
 
     public function test_kasir_login_berhasil_redirect_ke_pos_kasir(): void
@@ -64,7 +72,7 @@ class AuthTest extends TestCase
 
     public function test_kredensial_salah_username_tidak_ada_dan_akun_nonaktif_memberikan_pesan_error_identik(): void
     {
-        User::factory()->kasir()->create([
+        $kasirAktif = User::factory()->kasir()->create([
             'username' => 'kasir_aktif',
             'password' => 'Benar12345!',
             'status_aktif' => true,
@@ -112,6 +120,22 @@ class AuthTest extends TestCase
             ])
             ->assertStatus(200)
             ->assertSee(AuthService::GENERIC_LOGIN_ERROR);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'id_user' => $kasirAktif->id_user,
+            'aksi' => 'LOGIN_GAGAL',
+            'modul' => 'auth',
+            'referensi_id' => 'kasir_aktif',
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'id_user' => null,
+            'aksi' => 'LOGIN_GAGAL',
+            'modul' => 'auth',
+            'referensi_id' => 'tidak_terdaftar',
+        ]);
+
+        $this->assertSame(4, ActivityLog::query()->where('aksi', 'LOGIN_GAGAL')->count());
     }
 
     public function test_rate_limiter_login_memblokir_percobaan_keenam_dalam_satu_menit(): void
@@ -164,6 +188,13 @@ class AuthTest extends TestCase
         $response->assertRedirect(route('login'));
         $this->assertGuest();
         $this->assertNotSame($sessionIdLama, session()->getId());
+
+        $this->assertDatabaseHas('activity_logs', [
+            'id_user' => $kasir->id_user,
+            'aksi' => 'LOGOUT',
+            'modul' => 'auth',
+            'referensi_id' => (string) $kasir->id_user,
+        ]);
     }
 
     public function test_user_yang_dinonaktifkan_saat_sesi_berjalan_langsung_dikeluarkan(): void

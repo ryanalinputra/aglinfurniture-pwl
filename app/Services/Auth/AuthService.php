@@ -3,8 +3,10 @@
 namespace App\Services\Auth;
 
 use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Throwable;
 
 class AuthService
 {
@@ -19,14 +21,43 @@ class AuthService
             ->first();
 
         if ($user === null || ! $user->status_aktif || ! Hash::check($password, $user->password)) {
-            // TODO(Alvis): ActivityLogService::catat('LOGIN_GAGAL', 'auth', $normalizedUsername, ['username' => $normalizedUsername]);
+            $alasan = match (true) {
+                $user === null => 'akun_tidak_ditemukan',
+                ! $user->status_aktif => 'akun_nonaktif',
+                default => 'password_salah',
+            };
+
+            try {
+                ActivityLogService::catat(
+                    'LOGIN_GAGAL',
+                    'auth',
+                    $normalizedUsername !== '' ? $normalizedUsername : null,
+                    [
+                        'username' => $normalizedUsername,
+                        'alasan' => $alasan,
+                    ],
+                    $user?->id_user,
+                );
+            } catch (Throwable) {
+                // Best-effort per NFR-02: gagal log pada LOGIN_GAGAL tidak membocorkan info
+            }
 
             return null;
         }
 
         Auth::login($user, false);
 
-        // TODO(Alvis): ActivityLogService::catat('LOGIN', 'auth', (string) $user->id_user, ['username' => $user->username, 'role' => $user->cekRole()]);
+        ActivityLogService::catat(
+            'LOGIN',
+            'auth',
+            (string) $user->id_user,
+            [
+                'username' => $user->username,
+                'nama_lengkap' => $user->nama_lengkap,
+                'role' => $user->cekRole(),
+            ],
+            $user->id_user,
+        );
 
         return $user;
     }
@@ -36,7 +67,20 @@ class AuthService
         $user = Auth::user();
 
         if ($user instanceof User) {
-            // TODO(Alvis): ActivityLogService::catat('LOGOUT', 'auth', (string) $user->id_user, ['username' => $user->username]);
+            try {
+                ActivityLogService::catat(
+                    'LOGOUT',
+                    'auth',
+                    (string) $user->id_user,
+                    [
+                        'username' => $user->username,
+                        'role' => $user->cekRole(),
+                    ],
+                    $user->id_user,
+                );
+            } catch (Throwable) {
+                // Best-effort per NFR-02: gagal menulis log tidak menghalangi logout
+            }
         }
 
         Auth::logout();
