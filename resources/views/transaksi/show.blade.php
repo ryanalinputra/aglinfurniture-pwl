@@ -15,14 +15,14 @@
                     </a>
                 </div>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
-                    <h1 class="tabular text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
+                    <h1 class="tabular font-mono text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
                         {{ $transaksi->no_faktur }}
                     </h1>
                     <x-badge-status :status="$transaksi->status_transaksi" />
                     <x-badge-status :status="$transaksi->status_pembayaran" />
                     <x-badge-status :status="$transaksi->status_barang" />
                 </div>
-                <p class="mt-1 text-xs text-[var(--color-ink-secondary)]">
+                <p class="tabular mt-1 text-xs text-[var(--color-ink-secondary)]">
                     Dicatat pada {{ $transaksi->tanggal_transaksi?->format('d/m/Y H:i') }} oleh {{ $transaksi->user?->nama_lengkap ?? '-' }}
                 </p>
             </div>
@@ -31,14 +31,14 @@
                 <a
                     href="{{ route('nota.show', $transaksi) }}"
                     target="_blank"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3.5 text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3.5 pl-3 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97]"
                 >
                     <x-lucide-printer class="ui-icon size-3.5" stroke-width="1.9" />
                     Lihat Nota PDF
                 </a>
                 <a
                     href="{{ route('nota.download', $transaksi) }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
                 >
                     <x-lucide-download class="ui-icon size-3.5" stroke-width="1.9" />
                     Unduh Nota A5
@@ -53,7 +53,7 @@
                     {{ $transaksi->pelanggan?->nama_pelanggan ?? 'Pelanggan Umum' }}
                 </p>
                 @if ($transaksi->pelanggan?->no_hp)
-                    <p class="mt-0.5 text-xs text-[var(--color-ink-secondary)]">{{ $transaksi->pelanggan->no_hp }}</p>
+                    <p class="tabular mt-0.5 text-xs text-[var(--color-ink-secondary)]">{{ $transaksi->pelanggan->no_hp }}</p>
                 @endif
                 @if ($transaksi->pelanggan?->alamat)
                     <p class="mt-0.5 text-xs text-[var(--color-ink-secondary)]">{{ $transaksi->pelanggan->alamat }}</p>
@@ -110,7 +110,8 @@
             </div>
         @endif
 
-        <div class="overflow-x-auto rounded-[16px] border border-[var(--color-border-subtle)] bg-white">
+        <div class="surface overflow-hidden">
+            <div class="overflow-x-auto">
             <table class="w-full min-w-[680px] border-collapse text-left text-xs">
                 <thead>
                     <tr class="border-b border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] text-[11px] font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">
@@ -167,30 +168,31 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         </div>
 
         @if (! $isOwner && $transaksi->isSelesai())
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4 space-y-3">
+                <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="surface p-4 space-y-3">
                     @csrf
                     @method('PATCH')
                     <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Perbarui Status Barang</h3>
                     <div class="flex items-center gap-2">
-                        <select name="status_barang" class="h-9 flex-1 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs font-semibold text-[var(--color-ink-primary)]">
+                        <select name="status_barang" class="select h-9 flex-1 px-3 text-xs font-semibold">
                             @foreach ($statusBarangList as $status)
                                 <option value="{{ $status->value }}" @selected($transaksi->status_barang === $status)>
                                     {{ $status->value }}
                                 </option>
                             @endforeach
                         </select>
-                        <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]">
+                        <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
                             Simpan Status
                         </button>
                     </div>
                 </form>
 
                 @if ($transaksi->bisaDilunasi())
-                    <form method="POST" action="{{ route('transaksi.pelunasan', $transaksi) }}" class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4 space-y-3">
+                    <form method="POST" action="{{ route('transaksi.pelunasan', $transaksi) }}" class="surface p-4 space-y-3">
                         @csrf
                         <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Pelunasan DP</h3>
                         <p class="tabular text-xs text-[var(--color-ink-secondary)]">
@@ -205,9 +207,9 @@
                                 max="{{ (int) $transaksi->sisa_piutang }}"
                                 value="{{ old('nominal_bayar', (int) $transaksi->sisa_piutang) }}"
                                 required
-                                class="tabular h-9 flex-1 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs font-semibold text-[var(--color-ink-primary)]"
+                                class="input tabular h-9 flex-1 px-3 text-xs font-semibold"
                             >
-                            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]">
+                            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
                                 Catat Pelunasan
                             </button>
                         </div>
@@ -220,7 +222,7 @@
         @endif
 
         @if ($riwayatPelunasan->isNotEmpty())
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="surface p-4">
                 <h3 class="mb-3 text-sm font-bold text-[var(--color-ink-primary)]">Riwayat Pelunasan DP</h3>
                 <div class="overflow-x-auto">
                     <table class="w-full border-collapse text-left text-xs">
@@ -267,7 +269,7 @@
                         rows="2"
                         required
                         placeholder="Tuliskan alasan pembatalan faktur..."
-                        class="w-full rounded-[10px] border border-[var(--color-danger-border)] bg-white p-2.5 text-xs text-[var(--color-ink-primary)]"
+                        class="textarea w-full p-2.5 text-xs"
                     >{{ old('alasan') }}</textarea>
                     @error('alasan')
                         <p class="mt-1 text-xs font-semibold text-[var(--color-danger-text)]">{{ $message }}</p>
@@ -276,7 +278,7 @@
                 <button
                     type="submit"
                     onclick="return confirm('Yakin membatalkan faktur {{ $transaksi->no_faktur }}? Tindakan ini tidak dapat dibatalkan.')"
-                    class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-danger-text)] px-4 text-xs font-semibold text-white hover:opacity-90"
+                    class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-danger-text)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:opacity-90 active:scale-[0.97]"
                 >
                     Batalkan Faktur & Kembalikan Stok
                 </button>

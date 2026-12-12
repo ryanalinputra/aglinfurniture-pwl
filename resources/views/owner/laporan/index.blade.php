@@ -39,27 +39,27 @@
         <form method="GET" action="{{ route('owner.laporan.index') }}" class="flex flex-wrap items-end gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4">
             <div>
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Dari Tanggal</label>
-                <input type="date" name="dari" value="{{ $dari }}" class="h-9 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs text-[var(--color-ink-primary)]">
+                <input type="date" name="dari" value="{{ $dari }}" class="input tabular h-9 px-3 text-xs">
             </div>
             <div>
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Sampai Tanggal</label>
-                <input type="date" name="sampai" value="{{ $sampai }}" class="h-9 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs text-[var(--color-ink-primary)]">
+                <input type="date" name="sampai" value="{{ $sampai }}" class="input tabular h-9 px-3 text-xs">
             </div>
-            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]">
+            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
                 Terapkan Periode
             </button>
 
             <div class="ml-auto flex flex-wrap items-center gap-2">
                 <a
                     href="{{ route('owner.laporan.ekspor', ['format' => 'pdf', 'dari' => $dari, 'sampai' => $sampai]) }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3.5 text-xs font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-surface-subtle)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3.5 pl-3 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-surface-subtle)] active:scale-[0.97]"
                 >
                     <x-lucide-file-text class="ui-icon size-3.5" stroke-width="1.9" />
                     Ekspor PDF (Maks. {{ number_format($maxPdfRows, 0, ',', '.') }})
                 </a>
                 <a
                     href="{{ route('owner.laporan.ekspor', ['format' => 'xlsx', 'jenis' => 'rekap', 'dari' => $dari, 'sampai' => $sampai]) }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
                 >
                     <x-lucide-download class="ui-icon size-3.5" stroke-width="1.9" />
                     Ekspor Excel (.xlsx)
@@ -69,26 +69,26 @@
 
         {{-- KPI Ringkasan Rekap --}}
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Total Penjualan ({{ $rekap['jumlah_faktur'] }} Faktur)</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-ink-primary)]">{{ Money::formatRupiah($rekap['total_akhir']) }}</div>
                 <div class="tabular mt-0.5 text-[11px] text-[var(--color-ink-muted)]">Awal {{ Money::formatRupiah($rekap['total_harga_awal']) }} · Nego -{{ Money::formatRupiah($rekap['total_diskon_nego']) }}</div>
             </div>
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Total Modal (HPP)</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-ink-primary)]">{{ Money::formatRupiah($rekap['total_modal']) }}</div>
             </div>
             @php
                 $labaNegatif = Money::compare($rekap['laba_kotor'], '0.00') < 0;
             @endphp
-            <div class="rounded-[16px] border {{ $labaNegatif ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : 'border-[var(--color-border-subtle)] bg-white' }} p-4">
+            <div class="kpi-cell {{ $labaNegatif ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : '' }} p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Laba Kotor</div>
                 <div class="tabular mt-1.5 text-lg font-bold {{ $labaNegatif ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-success-text)]' }}">{{ Money::formatRupiah($rekap['laba_kotor']) }}</div>
                 @if ($rekap['jumlah_faktur_rugi'] > 0)
                     <div class="tabular mt-0.5 text-[11px] font-semibold text-[var(--color-danger-text)]">{{ $rekap['jumlah_faktur_rugi'] }} faktur di bawah modal</div>
                 @endif
             </div>
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Kas Diterima / Piutang</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-ink-primary)]">{{ Money::formatRupiah($rekap['nominal_dibayar']) }}</div>
                 <div class="tabular mt-0.5 text-[11px] font-semibold text-[var(--color-warning-text)]">Sisa piutang: {{ Money::formatRupiah($rekap['sisa_piutang']) }}</div>
@@ -96,7 +96,8 @@
         </div>
 
         {{-- Tabel Rincian per Faktur (Penanda Baris Laba Negatif FR-RPT-05) --}}
-        <div class="overflow-x-auto rounded-[16px] border border-[var(--color-border-subtle)] bg-white">
+        <div class="surface overflow-hidden">
+            <div class="overflow-x-auto">
             <table class="w-full min-w-[820px] border-collapse text-left text-xs">
                 <thead>
                     <tr class="border-b border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] text-[11px] font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">
@@ -116,8 +117,8 @@
                             $laba = Money::sub((string) $row->total_akhir, (string) $row->total_modal);
                             $rugi = Money::compare($laba, '0.00') < 0;
                         @endphp
-                        <tr class="{{ $rugi ? 'bg-[var(--color-danger-row)]' : 'hover:bg-[var(--color-canvas-cloud)]/60' }}">
-                            <td class="tabular px-4 py-3 font-bold text-[var(--color-aglin-navy)]">
+                        <tr class="transition-colors {{ $rugi ? 'bg-[var(--color-danger-row)]' : 'hover:bg-[#F6F8FB]' }}">
+                            <td class="tabular px-4 py-3 font-mono font-bold text-[var(--color-aglin-navy)] whitespace-nowrap">
                                 <a href="{{ route('transaksi.show', $row) }}" class="hover:underline">{{ $row->no_faktur }}</a>
                             </td>
                             <td class="tabular px-4 py-3 text-[var(--color-ink-secondary)]">{{ $row->tanggal_transaksi?->translatedFormat('d M Y, H:i') }}</td>
@@ -146,6 +147,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
 
         @if ($faktur->hasPages())

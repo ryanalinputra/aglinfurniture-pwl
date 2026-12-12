@@ -420,7 +420,7 @@ class MasterDataPhase2Test extends TestCase
 
         // Buat barang_masuk terkait supplier -> hapus harus ditolak
         $barang = Barang::factory()->create();
-        $masuk = BarangMasuk::query()->create([
+        $masuk = BarangMasuk::factory()->create([
             'id_user' => $owner->id_user,
             'id_supplier' => $supplier->id_supplier,
             'no_nota_beli' => 'NB-20261212-001',
@@ -431,7 +431,7 @@ class MasterDataPhase2Test extends TestCase
             'metode_bayar' => MetodeBayar::Cash,
             'status_bayar' => StatusPembayaran::Lunas,
         ]);
-        DetailBarangMasuk::query()->create([
+        DetailBarangMasuk::factory()->create([
             'id_masuk' => $masuk->id_masuk,
             'id_barang' => $barang->id_barang,
             'jumlah_masuk' => 1,

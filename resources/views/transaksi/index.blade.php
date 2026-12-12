@@ -21,13 +21,13 @@
                     name="q"
                     value="{{ $filter['q'] }}"
                     placeholder="No. faktur, nama, atau no. HP..."
-                    class="h-9 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs text-[var(--color-ink-primary)]"
+                    class="input h-9 w-full px-3 text-xs"
                 >
             </div>
 
             <div>
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Pembayaran</label>
-                <select name="status_pembayaran" class="h-9 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)]">
+                <select name="status_pembayaran" class="select h-9 w-full px-2.5 text-xs">
                     <option value="">Semua</option>
                     @foreach ($statusPembayaranList as $status)
                         <option value="{{ $status->value }}" @selected($filter['status_pembayaran'] === $status->value)>
@@ -39,7 +39,7 @@
 
             <div>
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Status Barang</label>
-                <select name="status_barang" class="h-9 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)]">
+                <select name="status_barang" class="select h-9 w-full px-2.5 text-xs">
                     <option value="">Semua</option>
                     @foreach ($statusBarangList as $status)
                         <option value="{{ $status->value }}" @selected($filter['status_barang'] === $status->value)>
@@ -51,22 +51,23 @@
 
             <div>
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Dari Tanggal</label>
-                <input type="date" name="dari" value="{{ $filter['dari'] }}" class="h-9 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)]">
+                <input type="date" name="dari" value="{{ $filter['dari'] }}" class="input tabular h-9 w-full px-2.5 text-xs">
             </div>
 
             <div class="flex items-end gap-2">
                 <div class="flex-1">
                     <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Sampai</label>
-                    <input type="date" name="sampai" value="{{ $filter['sampai'] }}" class="h-9 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)]">
+                    <input type="date" name="sampai" value="{{ $filter['sampai'] }}" class="input tabular h-9 w-full px-2.5 text-xs">
                 </div>
-                <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]">
+                <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
                     Filter
                 </button>
             </div>
         </form>
 
-        <div class="overflow-x-auto rounded-[16px] border border-[var(--color-border-subtle)] bg-white">
-            <table class="w-full min-w-[820px] border-collapse text-left text-xs">
+        <div class="surface overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="trx-table w-full min-w-[820px] border-collapse text-left text-xs">
                 <thead>
                     <tr class="border-b border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] text-[11px] font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">
                         <th class="px-4 py-3">No. Faktur</th>
@@ -91,8 +92,8 @@
                             $labaKotor = $isOwner ? Money::sub((string) $item->total_akhir, (string) $item->total_modal) : null;
                             $rugi = $isOwner && Money::compare($labaKotor, '0.00') < 0;
                         @endphp
-                        <tr class="hover:bg-[var(--color-canvas-cloud)]/60">
-                            <td class="tabular px-4 py-3 font-bold text-[var(--color-aglin-navy)]">
+                        <tr class="transition-colors {{ $item->isDibatalkan() ? 'bg-[var(--color-danger-row)]' : 'hover:bg-[#F6F8FB]' }}">
+                            <td class="tabular px-4 py-3 font-mono font-bold text-[var(--color-aglin-navy)] whitespace-nowrap">
                                 <a href="{{ route('transaksi.show', $item) }}" class="hover:underline">
                                     {{ $item->no_faktur }}
                                 </a>
@@ -120,26 +121,26 @@
                             <td class="tabular px-4 py-3 text-right font-semibold {{ bccomp((string) $item->sisa_piutang, '0', 2) > 0 ? 'text-[var(--color-warning-text)]' : 'text-[var(--color-ink-secondary)]' }}">
                                 {{ Money::formatRupiah((string) $item->sisa_piutang) }}
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <x-badge-status :status="$item->status_pembayaran" />
                             </td>
-                            <td class="w-[132px] px-4 py-3">
+                            <td class="w-[132px] px-4 py-3 whitespace-nowrap">
                                 <x-badge-status :status="$item->status_barang" />
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <x-badge-status :status="$item->status_transaksi" />
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <div class="inline-flex items-center gap-1.5">
+                                <div class="trx-actions inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                                     <a
                                         href="{{ route('transaksi.show', $item) }}"
-                                        class="inline-flex h-7 items-center rounded-[8px] border border-[var(--color-border-strong)] bg-white px-2.5 text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]"
+                                        class="motion-press inline-flex h-7 items-center rounded-[8px] border border-[var(--color-border-strong)] bg-white px-2.5 text-[11px] font-semibold text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97]"
                                     >
                                         Detail
                                     </a>
                                     <a
                                         href="{{ route('nota.download', $item) }}"
-                                        class="inline-flex h-7 items-center rounded-[8px] border border-[var(--color-aglin-navy-border)] bg-[var(--color-aglin-navy-soft)] px-2.5 text-[11px] font-semibold text-[var(--color-aglin-navy)] hover:bg-[var(--color-aglin-navy)] hover:text-white"
+                                        class="motion-press inline-flex h-7 items-center rounded-[8px] border border-[var(--color-aglin-navy-border)] bg-[var(--color-aglin-navy-soft)] px-2.5 text-[11px] font-semibold text-[var(--color-aglin-navy)] hover:bg-[var(--color-aglin-navy)] hover:text-white active:scale-[0.97]"
                                     >
                                         Nota
                                     </a>
@@ -155,6 +156,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
 
         @if ($transaksi->hasPages())

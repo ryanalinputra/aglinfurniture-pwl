@@ -33,7 +33,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('owner.barang-masuk.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-6">
+        <form method="GET" action="{{ route('owner.barang-masuk.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <div class="relative flex items-center sm:col-span-2">
                 <x-lucide-search class="ui-icon pointer-events-none absolute left-3 size-[15px] text-[var(--color-ink-muted)]" stroke-width="1.8" />
                 <input

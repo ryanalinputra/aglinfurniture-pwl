@@ -118,7 +118,7 @@ class RbacTest extends TestCase
         }
 
         $this->assertGreaterThanOrEqual(2, $guestCount);
-        $this->assertGreaterThanOrEqual(50, $ownerCount);
+        $this->assertGreaterThanOrEqual(54, $ownerCount);
         $this->assertGreaterThanOrEqual(6, $kasirCount);
         $this->assertGreaterThanOrEqual(8, $sharedCount);
     }
@@ -130,7 +130,7 @@ class RbacTest extends TestCase
         $fixtures = $this->buatFixtureLengkap($owner, $kasir);
         $ownerEndpoints = $this->daftarEndpointOwner($fixtures);
 
-        $this->assertGreaterThanOrEqual(50, count($ownerEndpoints));
+        $this->assertGreaterThanOrEqual(54, count($ownerEndpoints));
 
         // 1. Tamu diarahkan ke halaman login pada seluruh route /owner/* (AC-1.5).
         foreach ($ownerEndpoints as [$method, $uri]) {
@@ -748,7 +748,11 @@ class RbacTest extends TestCase
             ['GET', route('owner.barang-keluar.create')],
             ['POST', route('owner.barang-keluar.store')],
             ['GET', route('owner.stok-menipis.index')],
+            ['GET', route('owner.activity-logs.index')],
             ['POST', route('owner.transaksi.batalkan', $fixtures['transaksi'])],
+            ['GET', route('owner.laporan.index')],
+            ['GET', route('owner.laporan.piutang')],
+            ['GET', route('owner.laporan.ekspor', ['format' => 'pdf'])],
         ];
     }
 

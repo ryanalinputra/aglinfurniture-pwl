@@ -1,3 +1,4 @@
+@use('App\Support\ActivityLogPresenter')
 @use('App\Support\Money')
 
 <x-layouts.app title="Dashboard Owner">
@@ -15,7 +16,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <a
                     href="{{ route('owner.laporan.index') }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
                 >
                     <x-lucide-chart-column class="ui-icon size-3.5" stroke-width="1.9" />
                     Laporan Keuangan
@@ -115,25 +116,24 @@
             <div class="divide-y divide-[var(--color-border-subtle)]">
                 @forelse ($aktivitasTerbaru as $log)
                     @php
-                        $meta = is_array($log->deskripsi) ? $log->deskripsi : [];
                         $pelaku = $log->user?->nama_lengkap ?? 'Sistem';
-                        $ref = $log->referensi_id ? "({$log->referensi_id})" : '';
-                        $kalimat = match ($log->aksi) {
-                            'TRANSAKSI_BUAT' => "{$pelaku} mencatat penjualan {$ref} senilai ".Money::formatRupiah((string) ($meta['total_akhir'] ?? '0')).'.',
-                            'PELUNASAN_DP' => "{$pelaku} menerima pelunasan DP {$ref} sebesar ".Money::formatRupiah((string) ($meta['nominal_bayar'] ?? '0')).'.',
-                            'STATUS_BARANG_UBAH' => "{$pelaku} mengubah status barang {$ref} menjadi ".($meta['status_baru'] ?? '-').'.',
-                            'TRANSAKSI_BATAL' => "{$pelaku} membatalkan faktur {$ref}".(isset($meta['alasan']) ? " dengan alasan: {$meta['alasan']}" : '').'.',
-                            'BARANG_MASUK_BUAT' => "{$pelaku} mencatat barang masuk {$ref}.",
-                            'HUTANG_SUPPLIER_LUNAS' => "{$pelaku} mencatat pelunasan hutang supplier {$ref}.",
-                            'BARANG_KELUAR_BUAT' => "{$pelaku} mencatat barang keluar non-jual {$ref}.",
-                            'PELANGGAN_QUICK_ADD' => "{$pelaku} menambahkan pelanggan baru ".($meta['nama_pelanggan'] ?? '').'.',
-                            'LAPORAN_EKSPOR' => "{$pelaku} mengekspor laporan {$ref}.",
-                            default => "{$pelaku} melakukan aksi ".strtolower(str_replace('_', ' ', $log->aksi))." {$ref}.",
-                        };
                     @endphp
                     <div class="flex items-center justify-between gap-4 px-4 py-3 text-xs">
-                        <div class="min-w-0 text-[var(--color-ink-primary)]">
-                            {{ $kalimat }}
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <x-badge-status :variant="ActivityLogPresenter::badgeVariantForAksi($log->aksi)">
+                                    {{ ActivityLogPresenter::labelAksi($log->aksi) }}
+                                </x-badge-status>
+                                @if ($log->referensi_id)
+                                    <span class="tabular font-mono text-[11px] font-semibold text-[var(--color-ink-secondary)]">
+                                        {{ $log->referensi_id }}
+                                    </span>
+                                @endif
+                                <span class="text-[11px] text-[var(--color-ink-muted)]">· {{ $pelaku }}</span>
+                            </div>
+                            <p class="text-[var(--color-ink-primary)]">
+                                {{ ActivityLogPresenter::ringkasan($log) }}
+                            </p>
                         </div>
                         <div class="tabular shrink-0 text-[11px] text-[var(--color-ink-muted)]">
                             {{ $log->created_at?->format('d/m/Y H:i') }}

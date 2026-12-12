@@ -30,7 +30,7 @@
 
                 <a
                     href="{{ route('owner.laporan.ekspor', ['format' => 'xlsx', 'jenis' => 'piutang']) }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] px-3.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)]"
+                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
                 >
                     <x-lucide-download class="ui-icon size-3.5" stroke-width="1.9" />
                     Ekspor Excel (.xlsx)
@@ -39,21 +39,22 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Total Piutang Berjalan</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-warning-text)]">{{ Money::formatRupiah($ringkasan['total_piutang']) }}</div>
             </div>
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Jumlah Pelanggan</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-ink-primary)]">{{ $ringkasan['jumlah_pelanggan'] }}</div>
             </div>
-            <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-white p-4">
+            <div class="kpi-cell p-4">
                 <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Faktur Belum Lunas</div>
                 <div class="tabular mt-1.5 text-lg font-bold text-[var(--color-ink-primary)]">{{ $ringkasan['jumlah_faktur'] }}</div>
             </div>
         </div>
 
-        <div class="overflow-x-auto rounded-[16px] border border-[var(--color-border-subtle)] bg-white">
+        <div class="surface overflow-hidden">
+            <div class="overflow-x-auto">
             <table class="w-full min-w-[680px] border-collapse text-left text-xs">
                 <thead>
                     <tr class="border-b border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] text-[11px] font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">
@@ -86,6 +87,7 @@
                     @endforelse
                 </tbody>
             </table>
+            </div>
         </div>
     </div>
 </x-layouts.app>

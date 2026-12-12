@@ -29,94 +29,19 @@
     </x-slot:topbarSearch>
 
     <div
-        x-data="{
-            ...posCart({
-                urls: {
-                    preview: @js($urls['preview']),
-                    store: @js($urls['store']),
-                    pelanggan: @js($urls['pelanggan']),
-                    transaksi: @js(url('/transaksi')),
-                }
-            }),
-            katalogUrl: @js($urls['katalogData']),
+        x-data="posCart({
+            urls: {
+                preview: @js($urls['preview']),
+                store: @js($urls['store']),
+                pelanggan: @js($urls['pelanggan']),
+                transaksi: @js(url('/transaksi')),
+                katalogData: @js($urls['katalogData']),
+            },
             opsi: @js($initialOpsi),
-            jenis: 'Satuan',
-            kategori: '',
-            q: '',
-            produkList: [],
-            memuatKatalog: false,
-            async init() {
-                await this.muatKatalog();
-            },
-            async muatKatalog() {
-                this.memuatKatalog = true;
-                try {
-                    const params = new URLSearchParams({ jenis: this.jenis });
-                    if (this.kategori !== '') params.set('kategori', this.kategori);
-                    if (this.q.trim() !== '') params.set('q', this.q.trim());
-
-                    const res = await fetch(`${this.katalogUrl}?${params.toString()}`, {
-                        headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-                    });
-                    const json = await res.json();
-                    const raw = Array.isArray(json.data) ? json.data : [];
-
-                    if (this.jenis === 'Paket') {
-                        this.produkList = raw;
-                    } else {
-                        const grouped = new Map();
-                        for (const item of raw) {
-                            const key = `${item.id_kategori ?? 0}|${item.nama_barang}`;
-                            if (!grouped.has(key)) {
-                                grouped.set(key, {
-                                    ...item,
-                                    varian: [item],
-                                });
-                            } else {
-                                const entry = grouped.get(key);
-                                entry.varian.push(item);
-                                entry.habis = entry.varian.every((v) => Number(v.stok ?? 0) <= 0);
-                            }
-                        }
-                        this.produkList = Array.from(grouped.values());
-                    }
-                } finally {
-                    this.memuatKatalog = false;
-                }
-            },
-            setJenisKatalog(nilai) {
-                if (this.jenis === nilai) return;
-                this.jenis = nilai;
-                this.muatKatalog();
-            },
-            setKategoriKatalog(id) {
-                this.kategori = id;
-                this.muatKatalog();
-            },
-            pilihKartu(produk) {
-                if (this.jenis === 'Paket') {
-                    this.tambahPaket(produk);
-                    return;
-                }
-                this.bukaVarian(produk);
-            },
-            rentangHarga(produk) {
-                if (!produk) return '';
-                const daftar = Array.isArray(produk.varian) && produk.varian.length > 0 ? produk.varian : [produk];
-                const harga = daftar.map((v) => Number(v.harga_jual ?? 0));
-                const min = Math.min(...harga);
-                const max = Math.max(...harga);
-                const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
-                return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`;
-            },
-            formatSen(sen) {
-                const n = Math.round(Number(sen || 0) / 100);
-                return 'Rp ' + n.toLocaleString('id-ID');
-            },
-        }"
+        })"
         x-on:pos-search.window="q = $event.detail; muatKatalog()"
         x-on:keydown.escape.window="tutupVarian()"
-        class="pos-shell grid h-full grid-cols-1 gap-4 min-[961px]:grid-cols-[minmax(0,1fr)_392px]"
+        class="pos-shell grid h-full grid-cols-1 gap-4 min-[961px]:grid-cols-[minmax(0,1fr)_346px] min-[1201px]:grid-cols-[minmax(0,1fr)_392px]"
     >
         {{-- Kolom Kiri: Katalog Produk Minimalis --}}
         <section class="workspace-card flex min-h-0 flex-col overflow-hidden">
@@ -174,11 +99,11 @@
             </div>
 
             <div class="workspace-scroll-body flex-1 overflow-y-auto p-5">
-                <div x-show="memuatKatalog" class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
+                <div x-show="memuatKatalog" class="catalog-grid grid grid-cols-[repeat(auto-fill,minmax(182px,1fr))] gap-[14px]" aria-hidden="true">
                     <template x-for="n in 8" :key="n">
-                        <div class="rounded-[20px] bg-white p-2 shadow-[var(--shadow-border)]">
-                            <div class="aspect-[4/3] w-full animate-pulse rounded-[12px] bg-[var(--color-surface-subtle)]"></div>
-                            <div class="mx-1.5 my-2.5 h-4 w-3/4 animate-pulse rounded bg-[var(--color-surface-subtle)]"></div>
+                        <div class="rounded-[20px] border border-transparent bg-white p-2 shadow-[var(--shadow-border)]">
+                            <div class="skeleton-shimmer aspect-[4/3] w-full rounded-[12px] bg-[var(--color-surface-subtle)]"></div>
+                            <div class="mx-1.5 mt-2.5 mb-1.5 h-4 w-3/4 rounded-[6px] bg-[var(--color-surface-subtle)]"></div>
                         </div>
                     </template>
                 </div>
@@ -197,7 +122,7 @@
                 <div
                     x-show="!memuatKatalog && produkList.length > 0"
                     x-cloak
-                    class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4"
+                    class="catalog-grid grid grid-cols-[repeat(auto-fill,minmax(182px,1fr))] gap-[14px]"
                 >
                     <template x-for="produk in produkList" :key="jenis === 'Paket' ? `paket-${produk.id_paket}` : `barang-${produk.id_barang}`">
                         <button
@@ -232,7 +157,7 @@
         </section>
 
         {{-- Kolom Kanan: Keranjang Kasir (Tema Terang DESIGN.md) --}}
-        <aside class="workspace-card flex min-h-0 flex-col overflow-hidden bg-white">
+        <aside class="pos-phone-cart flex min-h-0 flex-col overflow-hidden bg-white">
             <div class="phone-top border-b border-[var(--color-cart-border)] px-4 pt-4 pb-3">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-[1.0625rem] font-bold tracking-[-0.01em] text-[var(--color-ink-primary)]">
@@ -296,7 +221,7 @@
             </div>
 
             {{-- Daftar Item Keranjang --}}
-            <div class="workspace-scroll-body flex-1 overflow-y-auto px-4 py-3">
+            <div class="phone-cart-scroll flex-1 overflow-y-auto px-4 py-3">
                 <div
                     x-show="items.length === 0"
                     class="flex h-44 flex-col items-center justify-center rounded-[14px] border border-dashed border-[var(--color-border-strong)] bg-[var(--color-cart-surface)] p-4 text-center"
@@ -352,8 +277,8 @@
                                 <button
                                     type="button"
                                     x-on:click="toggleBonus(item)"
-                                    :class="item.isBonus ? 'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning-text)]' : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'"
-                                    class="inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors"
+                                    :class="item.isBonus ? 'border-[var(--color-info-border)] bg-[var(--color-info-bg)] text-[var(--color-info-text)]' : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'"
+                                    class="phone-bonus-btn motion-press inline-flex h-7 items-center gap-1 rounded-full border px-2.5 text-[11px] font-semibold transition-colors active:scale-[0.97]"
                                 >
                                     <x-lucide-gift class="ui-icon size-3.5" stroke-width="1.9" />
                                     <span>Bonus</span>
@@ -362,7 +287,7 @@
                                 <div class="text-right">
                                     <div
                                         class="tabular text-xs font-bold"
-                                        :class="item.isBonus ? 'text-[var(--color-warning-text)]' : 'text-[var(--color-ink-primary)]'"
+                                        :class="item.isBonus ? 'text-[var(--color-info-text)]' : 'text-[var(--color-ink-primary)]'"
                                         x-text="item.isBonus ? 'Rp 0 (Bonus)' : formatSen(item.hargaDealSen * item.jumlah)"
                                     ></div>
                                 </div>
@@ -394,7 +319,7 @@
                                 type="button"
                                 x-on:click="setDiskonMode('persen')"
                                 :class="diskon.mode === 'persen' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                                class="rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors"
+                                class="motion-press rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
                             >
                                 %
                             </button>
@@ -402,7 +327,7 @@
                                 type="button"
                                 x-on:click="setDiskonMode('rupiah')"
                                 :class="diskon.mode === 'rupiah' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                                class="rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors"
+                                class="motion-press rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
                             >
                                 Rp
                             </button>
@@ -425,7 +350,7 @@
                             type="button"
                             x-on:click="setJenisPembayaran('Lunas')"
                             :class="jenisPembayaran === 'Lunas' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                            class="rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors"
+                            class="phone-pay-btn motion-press rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
                         >
                             Lunas
                         </button>
@@ -433,7 +358,7 @@
                             type="button"
                             x-on:click="setJenisPembayaran('DP')"
                             :class="jenisPembayaran === 'DP' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                            class="rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors"
+                            class="phone-pay-btn motion-press rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
                         >
                             DP
                         </button>
@@ -492,14 +417,32 @@
         <div
             x-show="varian.terbuka"
             x-cloak
-            class="fixed inset-0 z-50 flex items-center justify-center bg-[#141B24]/45 p-4"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
             aria-label="Pilih Varian Produk"
         >
             <div
-                x-on:click.outside="tutupVarian()"
-                class="w-full max-w-lg rounded-[20px] bg-white p-5 shadow-[var(--shadow-md)]"
+                x-show="varian.terbuka"
+                x-transition:enter="transition-opacity duration-150 ease-[var(--ease-ui-out)]"
+                x-transition:enter-start="opacity-0"
+                x-transition:enter-end="opacity-100"
+                x-transition:leave="transition-opacity duration-150 ease-[var(--ease-ui-out)]"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
+                x-on:click="tutupVarian()"
+                class="modal-backdrop fixed inset-0"
+            ></div>
+
+            <div
+                x-show="varian.terbuka"
+                x-transition:enter="transition-[transform,opacity] duration-[170ms] ease-[var(--ease-ui-out)]"
+                x-transition:enter-start="opacity-95 scale-[0.97] translate-y-1"
+                x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                x-transition:leave="transition-[transform,opacity] duration-150 ease-[var(--ease-ui-out)]"
+                x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                x-transition:leave-end="opacity-0 scale-[0.97] translate-y-1"
+                class="motion-panel modal-dialog relative z-10 max-h-[90vh] w-full max-w-[580px] overflow-y-auto rounded-[24px] border border-[var(--color-border-subtle)] bg-white p-5"
             >
                 <div class="picker-hero flex items-start gap-3.5 border-b border-[var(--color-border-subtle)] pb-4">
                     <div class="h-[72px] w-[96px] shrink-0 overflow-hidden rounded-[12px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">

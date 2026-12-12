@@ -93,32 +93,34 @@ class InventoriService
                 nominalDibayarInput: $data['nominal_dibayar'] ?? null,
             );
 
-            $barangMasuk = BarangMasuk::query()->create([
+            $barangMasuk = new BarangMasuk([
                 'id_user' => $actor->id_user,
                 'id_supplier' => (int) $data['id_supplier'],
                 'no_nota_beli' => trim((string) $data['no_nota_beli']),
                 'tanggal_masuk' => (string) $data['tanggal_masuk'],
                 'jatuh_tempo' => $jatuhTempo,
-                'total_beli' => $totalBeli,
                 'nominal_dibayar' => $nominalDibayar,
-                'sisa_hutang' => $sisaHutang,
                 'metode_bayar' => $metodeBayar,
                 'status_bayar' => $statusBayar,
                 'keterangan' => isset($data['keterangan']) && trim((string) $data['keterangan']) !== ''
                     ? trim((string) $data['keterangan'])
                     : null,
             ]);
+            $barangMasuk->total_beli = $totalBeli;
+            $barangMasuk->sisa_hutang = $sisaHutang;
+            $barangMasuk->save();
 
             $logItems = [];
 
             foreach ($preparedItems as $item) {
-                DetailBarangMasuk::query()->create([
+                $detailMasuk = new DetailBarangMasuk([
                     'id_masuk' => $barangMasuk->id_masuk,
                     'id_barang' => $item['id_barang'],
                     'jumlah_masuk' => $item['jumlah_masuk'],
                     'harga_beli_satuan' => $item['harga_beli_satuan'],
-                    'subtotal_beli' => $item['subtotal_beli'],
                 ]);
+                $detailMasuk->subtotal_beli = $item['subtotal_beli'];
+                $detailMasuk->save();
 
                 /** @var Barang $barang */
                 $barang = $barangMap->get($item['id_barang']);
