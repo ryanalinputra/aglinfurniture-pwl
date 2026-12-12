@@ -9,11 +9,9 @@ use App\Models\DetailPenjualan;
 use App\Models\Kategori;
 use App\Models\PaketBundling;
 use App\Models\User;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -125,28 +123,31 @@ class MasterKatalogPhase2Test extends TestCase
 
     public function test_paket_yang_sudah_pernah_terjual_menolak_ubah_komposisi_dan_hapus_sesuai_br_11(): void
     {
-        $createdTempTable = false;
-        if (! Schema::hasTable('detail_penjualan')) {
-            while (DB::transactionLevel() > 0) {
-                DB::rollBack();
-            }
+        $owner = User::factory()->owner()->create();
+        $this->actingAs($owner);
 
-            Schema::create('detail_penjualan', function (Blueprint $table) {
-                $table->id('id_detail');
-                $table->unsignedBigInteger('id_paket')->nullable();
-            });
-            $createdTempTable = true;
-            DB::beginTransaction();
-        }
+        $barangA = Barang::factory()->create();
+        $barangB = Barang::factory()->create();
 
-        try {
-            $owner = User::factory()->owner()->create();
-            $this->actingAs($owner);
+        $paket = PaketBundling::factory()->create([
+            'nama_paket' => 'Paket Terjual BR11',
+            'harga_paket' => '900000.00',
+            'status_aktif' => true,
+        ]);
 
-            $barangA = Barang::factory()->create();
-            $barangB = Barang::factory()->create();
+        DetailPaket::factory()->create([
+            'id_paket' => $paket->id_paket,
+            'id_barang' => $barangA->id_barang,
+            'jumlah_item' => 1,
+        ]);
 
-            $paket = PaketBundling::factory()->create([
+        DetailPenjualan::factory()->paket()->create([
+            'id_paket' => $paket->id_paket,
+        ]);
+
+        // Ubah komposisi -> ditolak dengan pesan mengarahkan nonaktifkan & buat paket baru (AC-2.5)
+        $this->from(route('owner.paket.edit', $paket))
+            ->put(route('owner.paket.update', $paket), [
                 'nama_paket' => 'Paket Terjual BR11',
                 'harga_paket' => '900000.00',
                 'status_aktif' => true,
