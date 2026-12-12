@@ -31,13 +31,14 @@ class ActivityLogService
         ?int $userId = null,
         ?string $ipAddress = null,
     ): ActivityLog {
-        $resolvedUserId = $userId ?? self::resolveAuthUserId();
+        $normalizedAksi = mb_substr(trim($aksi), 0, 50);
+        $resolvedUserId = $userId ?? ($normalizedAksi === 'LOGIN_GAGAL' ? null : self::resolveAuthUserId());
         $resolvedIp = $ipAddress ?? self::resolveIpAddress();
         $resolvedRef = $referensiId !== null ? mb_substr((string) $referensiId, 0, 50) : null;
 
         return ActivityLog::create([
             'id_user' => $resolvedUserId,
-            'aksi' => mb_substr(trim($aksi), 0, 50),
+            'aksi' => $normalizedAksi,
             'modul' => mb_substr(trim($modul), 0, 30),
             'referensi_id' => $resolvedRef,
             'deskripsi' => self::sanitizeData($data),

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityLog;
 use App\Models\Barang;
 use App\Models\DetailPaket;
+use App\Models\DetailPenjualan;
 use App\Models\Kategori;
 use App\Models\PaketBundling;
 use App\Models\User;
@@ -157,9 +158,15 @@ class MasterKatalogPhase2Test extends TestCase
                 'jumlah_item' => 1,
             ]);
 
-            DB::table('detail_penjualan')->insert([
-                'id_paket' => $paket->id_paket,
-            ]);
+            if ($createdTempTable) {
+                DB::table('detail_penjualan')->insert([
+                    'id_paket' => $paket->id_paket,
+                ]);
+            } else {
+                DetailPenjualan::factory()->paket()->create([
+                    'id_paket' => $paket->id_paket,
+                ]);
+            }
 
             // Ubah komposisi -> ditolak dengan pesan mengarahkan nonaktifkan & buat paket baru (AC-2.5)
             $this->from(route('owner.paket.edit', $paket))
