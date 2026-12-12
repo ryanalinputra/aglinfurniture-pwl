@@ -8,8 +8,10 @@ use App\Http\Controllers\Owner\ActivityLogController;
 use App\Http\Controllers\Owner\BarangController;
 use App\Http\Controllers\Owner\BarangKeluarController;
 use App\Http\Controllers\Owner\BarangMasukController;
+use App\Http\Controllers\Owner\DashboardController;
 use App\Http\Controllers\Owner\HutangSupplierController;
 use App\Http\Controllers\Owner\KategoriController;
+use App\Http\Controllers\Owner\LaporanController;
 use App\Http\Controllers\Owner\PaketController;
 use App\Http\Controllers\Owner\PelangganController;
 use App\Http\Controllers\Owner\PembatalanController;
@@ -56,13 +58,7 @@ Route::middleware(['auth', 'active_user'])->group(function () {
         ->name('owner.')
         ->middleware('role:Owner')
         ->group(function () {
-            // TODO(Intar): ganti closure placeholder ini dengan Owner\DashboardController pada Phase 5.
-            Route::get('/', function () {
-                return view('layouts.placeholder', [
-                    'title' => 'Dashboard Owner',
-                    'subtitle' => 'Ringkasan performa toko dan peringatan stok siap dihubungkan pada Phase 5.',
-                ]);
-            })->name('dashboard');
+            Route::get('/', DashboardController::class)->name('dashboard');
 
             Route::resource('users', UserController::class)->except(['show', 'destroy']);
             Route::patch('/users/{user}/aktivasi', [UserController::class, 'toggleAktif'])
@@ -107,5 +103,9 @@ Route::middleware(['auth', 'active_user'])->group(function () {
 
             Route::post('/transaksi/{transaksi}/batalkan', [PembatalanController::class, 'store'])
                 ->name('transaksi.batalkan');
+
+            Route::get('/laporan', [LaporanController::class, 'index'])->name('laporan.index');
+            Route::get('/laporan/piutang', [LaporanController::class, 'piutang'])->name('laporan.piutang');
+            Route::get('/laporan/ekspor', [LaporanController::class, 'ekspor'])->name('laporan.ekspor');
         });
 });
