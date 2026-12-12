@@ -35,7 +35,7 @@
                     preview: @js($urls['preview']),
                     store: @js($urls['store']),
                     pelanggan: @js($urls['pelanggan']),
-                    transaksi: null,
+                    transaksi: @js(url('/transaksi')),
                 }
             }),
             katalogUrl: @js($urls['katalogData']),

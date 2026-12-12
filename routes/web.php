@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KatalogController;
+use App\Http\Controllers\NotaController;
 use App\Http\Controllers\Owner\BarangController;
 use App\Http\Controllers\Owner\BarangKeluarController;
 use App\Http\Controllers\Owner\BarangMasukController;
@@ -10,11 +11,14 @@ use App\Http\Controllers\Owner\HutangSupplierController;
 use App\Http\Controllers\Owner\KategoriController;
 use App\Http\Controllers\Owner\PaketController;
 use App\Http\Controllers\Owner\PelangganController;
+use App\Http\Controllers\Owner\PembatalanController;
 use App\Http\Controllers\Owner\StokMenipisController;
 use App\Http\Controllers\Owner\SupplierController;
 use App\Http\Controllers\Owner\UserController;
 use App\Http\Controllers\PelangganLookupController;
+use App\Http\Controllers\PelunasanController;
 use App\Http\Controllers\PosController;
+use App\Http\Controllers\TransaksiController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -31,11 +35,20 @@ Route::middleware(['auth', 'active_user'])->group(function () {
     Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
     Route::get('/katalog/data', [KatalogController::class, 'data'])->name('katalog.data');
 
+    Route::get('/transaksi', [TransaksiController::class, 'index'])->name('transaksi.index');
+    Route::get('/transaksi/{transaksi}', [TransaksiController::class, 'show'])->name('transaksi.show');
+    Route::get('/transaksi/{transaksi}/nota', [NotaController::class, 'show'])->name('nota.show');
+    Route::get('/transaksi/{transaksi}/nota/unduh', [NotaController::class, 'download'])->name('nota.download');
+
     Route::middleware('role:Kasir')->group(function () {
         Route::get('/kasir/pos', [PosController::class, 'index'])->name('pos.index');
         Route::post('/kasir/pos/preview', [PosController::class, 'preview'])->name('pos.preview');
         Route::post('/kasir/pos', [PosController::class, 'store'])->name('pos.store');
         Route::post('/kasir/pelanggan', [PelangganLookupController::class, 'store'])->name('pelanggan.quick-store');
+        Route::patch('/transaksi/{transaksi}/status-barang', [TransaksiController::class, 'updateStatusBarang'])
+            ->name('transaksi.status-barang');
+        Route::post('/transaksi/{transaksi}/pelunasan', [PelunasanController::class, 'store'])
+            ->name('transaksi.pelunasan');
     });
 
     Route::prefix('owner')
@@ -87,5 +100,8 @@ Route::middleware(['auth', 'active_user'])->group(function () {
 
             Route::get('/stok-menipis', [StokMenipisController::class, 'index'])
                 ->name('stok-menipis.index');
+
+            Route::post('/transaksi/{transaksi}/batalkan', [PembatalanController::class, 'store'])
+                ->name('transaksi.batalkan');
         });
 });

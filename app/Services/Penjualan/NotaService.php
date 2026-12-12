@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Services\Penjualan;
+
+use App\Models\TransaksiPenjualan;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Barryvdh\DomPDF\PDF as DomPdfInstance;
+
+class NotaService
+{
+    public function buatPdf(TransaksiPenjualan $transaksi): DomPdfInstance
+    {
+        $transaksi->load([
+            'user:id_user,nama_lengkap',
+            'pelanggan',
+            'detailPenjualan.barang.kategori',
+            'detailPenjualan.paket',
+        ]);
+
+        $logoPath = public_path('images/logo.svg');
+        $logoDataUri = is_file($logoPath)
+            ? 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents($logoPath))
+            : null;
+
+        return Pdf::loadView('nota.faktur', [
+            'transaksi' => $transaksi,
+            'logoDataUri' => $logoDataUri,
+        ])->setPaper('a5', 'portrait');
+    }
+}
