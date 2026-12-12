@@ -338,6 +338,24 @@ export function posCart(config = {}) {
             this.tutupVarian();
         },
 
+        tambahPaket(paket) {
+            if (!paket || Number(paket.stok_efektif ?? 0) <= 0) {
+                return;
+            }
+
+            this.tambahItem({
+                tipeItem: 'Paket',
+                idBarang: null,
+                idPaket: paket.id_paket,
+                nama: paket.nama_paket,
+                fotoUrl: paket.foto_url ?? null,
+                hargaNormalSen: keSen(paket.harga_paket),
+                jumlah: 1,
+                varian: null,
+                stokTersedia: Number(paket.stok_efektif ?? 0),
+            });
+        },
+
         // ---------------------------------------------------------------
         // Keranjang
         // ---------------------------------------------------------------
@@ -593,7 +611,7 @@ export function posCart(config = {}) {
 
         async simpan() {
             if (!this.validasiKlien()) {
-                return;
+                return null;
             }
 
             this.memproses = true;
@@ -601,11 +619,25 @@ export function posCart(config = {}) {
             this.errorValidasi = {};
 
             try {
+                if (this.pelanggan.id === null && this.pelangganLengkap && this.urls.pelanggan) {
+                    const pelangganResp = await kirimJson(this.urls.pelanggan, {
+                        nama_pelanggan: this.pelanggan.nama.trim(),
+                        no_hp: this.pelanggan.noHp.trim(),
+                        alamat: this.pelanggan.alamat.trim() || null,
+                    });
+
+                    this.pelanggan.id = pelangganResp?.id_pelanggan ?? null;
+                }
+
                 const hasil = await kirimJson(this.urls.store, this.payload());
                 this.sukses = hasil?.no_faktur ?? null;
 
                 if (hasil?.id_transaksi && this.urls.transaksi) {
                     window.location.assign(`${this.urls.transaksi}/${hasil.id_transaksi}`);
+                } else {
+                    const noFaktur = this.sukses;
+                    this.kosongkan();
+                    this.sukses = noFaktur;
                 }
 
                 return hasil;
@@ -625,3 +657,5 @@ export function posCart(config = {}) {
         },
     };
 }
+
+export default posCart;
