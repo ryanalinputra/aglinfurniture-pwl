@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\NotaController;
+use App\Http\Controllers\Owner\ActivityLogController;
 use App\Http\Controllers\Owner\BarangController;
 use App\Http\Controllers\Owner\BarangKeluarController;
 use App\Http\Controllers\Owner\BarangMasukController;
@@ -100,6 +101,9 @@ Route::middleware(['auth', 'active_user'])->group(function () {
 
             Route::get('/stok-menipis', [StokMenipisController::class, 'index'])
                 ->name('stok-menipis.index');
+
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+                ->name('activity-logs.index');
 
             Route::post('/transaksi/{transaksi}/batalkan', [PembatalanController::class, 'store'])
                 ->name('transaksi.batalkan');

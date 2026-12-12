@@ -149,25 +149,59 @@ class MasterKatalogPhase2Test extends TestCase
         $this->from(route('owner.paket.edit', $paket))
             ->put(route('owner.paket.update', $paket), [
                 'nama_paket' => 'Paket Terjual BR11',
-                'harga_paket' => '950000',
-                'status_aktif' => '1',
-                'items' => [
-                    ['id_barang' => $barangA->id_barang, 'jumlah_item' => 1],
-                    ['id_barang' => $barangB->id_barang, 'jumlah_item' => 1],
-                ],
-            ])
-            ->assertSessionHasErrors('items');
+                'harga_paket' => '900000.00',
+                'status_aktif' => true,
+            ]);
 
-        // Hapus -> ditolak
-        $this->delete(route('owner.paket.destroy', $paket))
-            ->assertRedirect(route('owner.paket.index'))
-            ->assertSessionHas('error');
+            DetailPaket::factory()->create([
+                'id_paket' => $paket->id_paket,
+                'id_barang' => $barangA->id_barang,
+                'jumlah_item' => 1,
+            ]);
 
-        // Nonaktifkan tetap diizinkan
-        $this->patch(route('owner.paket.toggle-aktif', $paket))
-            ->assertRedirect(route('owner.paket.index'));
-        $paket->refresh();
-        $this->assertFalse($paket->status_aktif);
+            if ($createdTempTable) {
+                DB::table('detail_penjualan')->insert([
+                    'id_paket' => $paket->id_paket,
+                ]);
+            } else {
+                DetailPenjualan::factory()->paket()->create([
+                    'id_paket' => $paket->id_paket,
+                ]);
+            }
+
+            // Ubah komposisi -> ditolak dengan pesan mengarahkan nonaktifkan & buat paket baru (AC-2.5)
+            $this->from(route('owner.paket.edit', $paket))
+                ->put(route('owner.paket.update', $paket), [
+                    'nama_paket' => 'Paket Terjual BR11',
+                    'harga_paket' => '950000',
+                    'status_aktif' => '1',
+                    'items' => [
+                        ['id_barang' => $barangA->id_barang, 'jumlah_item' => 1],
+                        ['id_barang' => $barangB->id_barang, 'jumlah_item' => 1],
+                    ],
+                ])
+                ->assertSessionHasErrors('items');
+
+            // Hapus -> ditolak
+            $this->delete(route('owner.paket.destroy', $paket))
+                ->assertRedirect(route('owner.paket.index'))
+                ->assertSessionHas('error');
+
+            // Nonaktifkan tetap diizinkan
+            $this->patch(route('owner.paket.toggle-aktif', $paket))
+                ->assertRedirect(route('owner.paket.index'));
+            $paket->refresh();
+            $this->assertFalse($paket->status_aktif);
+        } finally {
+            if ($createdTempTable) {
+                while (DB::transactionLevel() > 0) {
+                    DB::rollBack();
+                }
+
+                Schema::dropIfExists('detail_penjualan');
+                DB::beginTransaction();
+            }
+        }
     }
 
     public function test_katalog_filter_kombinasi_pada_1000_barang_cepat_dan_akurat(): void
