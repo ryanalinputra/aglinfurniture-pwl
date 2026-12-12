@@ -2,12 +2,15 @@
 
 namespace App\Models;
 
+use App\Support\Money;
 use Database\Factories\PaketBundlingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class PaketBundling extends Model
@@ -83,12 +86,11 @@ class PaketBundling extends Model
                 continue;
             }
 
-            $subtotalKomponen = bcmul(
+            $subtotalKomponen = Money::mul(
                 (string) $detail->jumlah_item,
                 (string) $detail->barang->harga_modal,
-                2
             );
-            $totalModal = bcadd($totalModal, $subtotalKomponen, 2);
+            $totalModal = Money::add($totalModal, $subtotalKomponen);
         }
 
         return $totalModal;
@@ -123,6 +125,17 @@ class PaketBundling extends Model
         }
 
         return $minStok ?? 0;
+    }
+
+    /**
+     * Menentukan apakah paket sudah pernah terjual di detail_penjualan (aturan immutable BR-11).
+     */
+    public function sudahPernahTerjual(): bool
+    {
+        return Schema::hasTable('detail_penjualan')
+            && DB::table('detail_penjualan')
+                ->where('id_paket', $this->id_paket)
+                ->exists();
     }
 
     /**

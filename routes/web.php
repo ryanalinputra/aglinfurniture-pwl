@@ -2,8 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KatalogController;
 use App\Http\Controllers\Owner\BarangController;
 use App\Http\Controllers\Owner\KategoriController;
+use App\Http\Controllers\Owner\PaketController;
 use App\Http\Controllers\Owner\PelangganController;
 use App\Http\Controllers\Owner\SupplierController;
 use App\Http\Controllers\Owner\UserController;
@@ -19,6 +21,9 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'active_user'])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/', HomeController::class)->name('home');
+
+    Route::get('/katalog', [KatalogController::class, 'index'])->name('katalog.index');
+    Route::get('/katalog/data', [KatalogController::class, 'data'])->name('katalog.data');
 
     Route::middleware('role:Kasir')->group(function () {
         // TODO(Intar): ganti closure placeholder ini dengan [PosController::class, 'index'] pada Phase 4.
@@ -50,6 +55,9 @@ Route::middleware(['auth', 'active_user'])->group(function () {
 
             Route::resource('kategori', KategoriController::class)->except(['show']);
             Route::resource('barang', BarangController::class)->except(['show']);
+            Route::resource('paket', PaketController::class)->except(['show']);
+            Route::patch('/paket/{paket}/aktivasi', [PaketController::class, 'toggleAktif'])
+                ->name('paket.toggle-aktif');
             Route::resource('supplier', SupplierController::class)->except(['show']);
             Route::resource('pelanggan', PelangganController::class)->except(['show']);
         });

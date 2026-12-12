@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\ActivityLog;
+use App\Models\PaketBundling;
 use App\Models\User;
 use App\Services\Master\UserService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -45,8 +46,12 @@ class RbacTest extends TestCase
         $this->patch(route('owner.users.toggle-aktif', $targetUser))->assertStatus(403);
         $this->post(route('owner.users.reset-password', $targetUser), [])->assertStatus(403);
 
+        $paket = PaketBundling::factory()->create();
+
         $this->get(route('owner.kategori.index'))->assertStatus(403);
         $this->get(route('owner.barang.index'))->assertStatus(403);
+        $this->get(route('owner.paket.index'))->assertStatus(403);
+        $this->patch(route('owner.paket.toggle-aktif', $paket))->assertStatus(403);
         $this->get(route('owner.supplier.index'))->assertStatus(403);
         $this->get(route('owner.pelanggan.index'))->assertStatus(403);
     }
