@@ -86,7 +86,17 @@
                             <span class="hidden min-[961px]:block absolute -left-[18px] h-[14px] w-1 rounded-full bg-[var(--color-aglin-navy)]"></span>
                         @endif
                         <x-dynamic-component :component="'lucide-'.$item['icon']" class="ui-icon size-[18px]" :stroke-width="$stroke" />
+                        @if ($item['route'] === 'owner.stok-menipis.index' && ($stokMenipisCount ?? 0) > 0)
+                            <span class="nav-rail-dot tabular absolute -top-1 -right-1 hidden min-w-[16px] items-center justify-center rounded-full px-1 text-[10px] leading-4 font-bold text-white min-[961px]:inline-flex {{ ($stokHabisCount ?? 0) > 0 ? 'bg-[var(--color-danger-text)]' : 'is-warning' }}">
+                                {{ $stokMenipisCount > 99 ? '99+' : $stokMenipisCount }}
+                            </span>
+                        @endif
                         <span class="min-[961px]:hidden">{{ $item['label'] }}</span>
+                        @if ($item['route'] === 'owner.stok-menipis.index' && ($stokMenipisCount ?? 0) > 0)
+                            <span class="tabular ml-auto inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold text-white min-[961px]:hidden {{ ($stokHabisCount ?? 0) > 0 ? 'bg-[var(--color-danger-text)]' : 'bg-[var(--color-warning-badge)]' }}">
+                                {{ $stokMenipisCount }}
+                            </span>
+                        @endif
                     </a>
                 @endforeach
             @endforeach

@@ -30,8 +30,6 @@ class DetailPenjualan extends Model
         'jumlah',
         'harga_normal',
         'harga_deal',
-        'harga_modal_satuan',
-        'subtotal',
         'is_bonus',
     ];
 

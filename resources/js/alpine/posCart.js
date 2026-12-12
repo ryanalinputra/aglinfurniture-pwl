@@ -32,6 +32,7 @@ const DEFAULT_URLS = {
     store: '/kasir/pos',
     pelanggan: '/kasir/pelanggan',
     transaksi: '/transaksi',
+    katalogData: '/katalog/data',
 };
 
 /** Pembulatan half-up untuk pembagian bilangan bulat (tanpa float). */
@@ -139,6 +140,12 @@ export function posCart(config = {}) {
 
     return {
         urls,
+        opsi: config.opsi ?? { kategori: [] },
+        jenis: 'Satuan',
+        kategori: '',
+        q: '',
+        produkList: [],
+        memuatKatalog: false,
         items: [],
         pelanggan: { id: null, nama: '', noHp: '', alamat: '' },
         jenisPembayaran: 'Lunas',
@@ -304,6 +311,25 @@ export function posCart(config = {}) {
             }
 
             this.varian[atribut] = nilai;
+
+            if (!this.barisVarianTerpilih && Array.isArray(this.varian.baris)) {
+                const kandidat = this.varian.baris.find((baris) => (
+                    (baris[atribut] ?? null) === (nilai ?? null)
+                    && (atribut === 'warna' || (baris.warna ?? null) === (this.varian.warna ?? null))
+                    && (atribut === 'ukuran' || (baris.ukuran ?? null) === (this.varian.ukuran ?? null))
+                )) ?? this.varian.baris.find((baris) => (baris[atribut] ?? null) === (nilai ?? null));
+
+                if (kandidat) {
+                    this.varian.warna = kandidat.warna ?? null;
+                    this.varian.ukuran = kandidat.ukuran ?? null;
+                    this.varian.atribut3 = kandidat.atribut3 ?? null;
+                }
+            }
+
+            const stok = this.stokVarianTerpilih;
+            if (stok > 0 && this.varian.jumlah > stok) {
+                this.varian.jumlah = stok;
+            }
         },
 
         tambahDariModal() {
@@ -654,6 +680,91 @@ export function posCart(config = {}) {
         tanganiError(error) {
             this.pesanError = error?.message ?? 'Terjadi kesalahan. Coba lagi.';
             this.errorValidasi = error?.errors ?? {};
+        },
+
+        // ---------------------------------------------------------------
+        // Katalog Produk POS
+        // ---------------------------------------------------------------
+        async init() {
+            if (this.urls.katalogData && typeof fetch === 'function') {
+                await this.muatKatalog();
+            }
+        },
+
+        async muatKatalog() {
+            this.memuatKatalog = true;
+            try {
+                const params = new URLSearchParams({ jenis: this.jenis });
+                if (this.kategori !== '') params.set('kategori', this.kategori);
+                if (this.q.trim() !== '') params.set('q', this.q.trim());
+
+                const res = await fetch(`${this.urls.katalogData}?${params.toString()}`, {
+                    credentials: 'same-origin',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-CSRF-TOKEN': csrfToken(),
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                });
+                const json = await res.json();
+                const raw = Array.isArray(json.data) ? json.data : [];
+
+                if (this.jenis === 'Paket') {
+                    this.produkList = raw;
+                } else {
+                    const grouped = new Map();
+                    for (const item of raw) {
+                        const key = `${item.id_kategori ?? 0}|${item.nama_barang}`;
+                        if (!grouped.has(key)) {
+                            grouped.set(key, {
+                                ...item,
+                                habis: Number(item.stok ?? 0) <= 0,
+                                varian: [item],
+                            });
+                        } else {
+                            const entry = grouped.get(key);
+                            entry.varian.push(item);
+                            entry.habis = entry.varian.every((v) => Number(v.stok ?? 0) <= 0);
+                        }
+                    }
+                    this.produkList = Array.from(grouped.values());
+                }
+            } finally {
+                this.memuatKatalog = false;
+            }
+        },
+
+        setJenisKatalog(nilai) {
+            if (this.jenis === nilai) return;
+            this.jenis = nilai;
+            this.muatKatalog();
+        },
+
+        setKategoriKatalog(id) {
+            this.kategori = id;
+            this.muatKatalog();
+        },
+
+        pilihKartu(produk) {
+            if (this.jenis === 'Paket') {
+                this.tambahPaket(produk);
+                return;
+            }
+            this.bukaVarian(produk);
+        },
+
+        rentangHarga(produk) {
+            if (!produk) return '';
+            const daftar = Array.isArray(produk.varian) && produk.varian.length > 0 ? produk.varian : [produk];
+            const harga = daftar.map((v) => Number(v.harga_jual ?? 0));
+            const min = Math.min(...harga);
+            const max = Math.max(...harga);
+            const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+            return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`;
+        },
+
+        formatSen(sen) {
+            return formatRupiah(Number(sen || 0));
         },
     };
 }

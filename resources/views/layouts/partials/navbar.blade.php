@@ -34,6 +34,17 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-2.5">
+        @if ($user?->isOwner() && ($stokMenipisCount ?? 0) > 0 && Route::has('owner.stok-menipis.index'))
+            <a
+                href="{{ route('owner.stok-menipis.index') }}"
+                class="topbar-status-pill motion-press hidden h-10 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold shadow-[var(--shadow-border)] transition-colors active:scale-[0.97] sm:inline-flex {{ ($stokHabisCount ?? 0) > 0 ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-text)] hover:bg-[var(--color-danger-border)]/40' : 'border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] text-[var(--color-warning-text)] hover:bg-[var(--color-warning-border)]/40' }}"
+                title="Lihat barang stok habis &amp; menipis"
+            >
+                <x-lucide-triangle-alert class="ui-icon size-3.5" stroke-width="2" />
+                <span class="tabular">{{ $stokMenipisCount }} Stok Kritis</span>
+            </a>
+        @endif
+
         @if (isset($topbarActions) && trim((string) $topbarActions) !== '')
             {{ $topbarActions }}
         @endif

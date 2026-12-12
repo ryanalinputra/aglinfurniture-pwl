@@ -13,9 +13,9 @@
     <div class="space-y-5">
         <div class="flex flex-col gap-3 border-b border-[var(--color-border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h2 class="text-[1.375rem] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--color-ink-primary)]">
+                <h1 class="text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
                     Riwayat Aktivitas Sistem
-                </h2>
+                </h1>
                 <p class="mt-1 text-sm text-[var(--color-ink-secondary)]">
                     Catatan audit seluruh aktivitas penting di toko. Bersifat permanen (read-only) dan tidak dapat diubah atau dihapus.
                 </p>
@@ -26,7 +26,7 @@
             </span>
         </div>
 
-        <form method="GET" action="{{ route('owner.activity-logs.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-6">
+        <form method="GET" action="{{ route('owner.activity-logs.index') }}" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
             <div>
                 <label for="filter_dari" class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Dari Tanggal</label>
                 <input

@@ -26,7 +26,6 @@ class DetailBarangMasuk extends Model
         'id_barang',
         'jumlah_masuk',
         'harga_beli_satuan',
-        'subtotal_beli',
     ];
 
     /**

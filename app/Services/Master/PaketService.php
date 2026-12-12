@@ -272,7 +272,13 @@ class PaketService
 
     private function storeFoto(UploadedFile $foto): string
     {
-        $ext = strtolower($foto->extension() ?: $foto->getClientOriginalExtension() ?: 'jpg');
+        $ext = strtolower((string) $foto->extension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            throw ValidationException::withMessages([
+                'foto_paket' => 'Format foto paket harus jpg, jpeg, png, atau webp.',
+            ]);
+        }
+
         $filename = Str::uuid()->toString().'.'.$ext;
         $stored = Storage::disk('public')->putFileAs('paket', $foto, $filename);
 

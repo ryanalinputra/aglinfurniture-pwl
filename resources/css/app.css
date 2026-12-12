@@ -172,7 +172,8 @@
   /* Fix #1: AGLIN Navy focus ring on inputs (replaces legacy green alpha) */
   .input,
   .select,
-  .textarea {
+  .textarea,
+  .phone-input {
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background-color: var(--color-surface-pure);
@@ -182,7 +183,8 @@
 
   .input:focus,
   .select:focus,
-  .textarea:focus {
+  .textarea:focus,
+  .phone-input:focus {
     outline: none;
     border-color: var(--color-aglin-navy);
     box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.14);
@@ -251,6 +253,26 @@
 
   .nav-drawer {
     transition: transform 320ms var(--ease-drawer);
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-subtle) 25%,
+      var(--color-canvas-cloud) 50%,
+      var(--color-surface-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.35s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
   }
 }
 

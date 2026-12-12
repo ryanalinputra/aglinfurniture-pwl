@@ -141,6 +141,7 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
                 const response = await fetch(`${this.dataUrl}?${params.toString()}`, {
                     headers: {
                         Accept: 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
                         'X-Requested-With': 'XMLHttpRequest',
                     },
                     signal: this._abortController.signal,

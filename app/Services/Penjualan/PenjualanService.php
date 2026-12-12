@@ -120,28 +120,29 @@ class PenjualanService
 
             $noFaktur = $this->penomoranService->nomorFaktur();
 
-            $trx = TransaksiPenjualan::create([
+            $trx = new TransaksiPenjualan([
                 'id_user' => $kasir->id_user,
                 'id_pelanggan' => $idPelanggan,
                 'no_faktur' => $noFaktur,
                 'tanggal_transaksi' => now(),
                 'jenis_pembayaran' => $pembayaran->jenisPembayaran,
-                'total_harga_awal' => $hasil->totalHargaAwal,
-                'total_diskon_nego' => $hasil->totalDiskonNego,
-                'total_akhir' => $hasil->totalAkhir,
-                'total_modal' => $hasil->totalModal,
                 'nominal_dibayar' => $pembayaran->nominalDibayar,
-                'sisa_piutang' => $pembayaran->sisaPiutang,
                 'status_pembayaran' => $pembayaran->statusPembayaran,
                 'status_barang' => StatusBarang::BelumDiambil,
                 'status_transaksi' => StatusTransaksi::Selesai,
                 'catatan_bonus' => $hasil->adaBonus ? $catatanBonus : null,
             ]);
+            $trx->total_harga_awal = $hasil->totalHargaAwal;
+            $trx->total_diskon_nego = $hasil->totalDiskonNego;
+            $trx->total_akhir = $hasil->totalAkhir;
+            $trx->total_modal = $hasil->totalModal;
+            $trx->sisa_piutang = $pembayaran->sisaPiutang;
+            $trx->save();
 
             foreach ($hasil->baris as $index => $baris) {
                 $meta = $prepared['meta'][$index];
 
-                DetailPenjualan::create([
+                $detailPenjualan = new DetailPenjualan([
                     'id_transaksi' => $trx->id_transaksi,
                     'id_barang' => $meta['id_barang'],
                     'id_paket' => $meta['id_paket'],
@@ -149,10 +150,11 @@ class PenjualanService
                     'jumlah' => $baris->jumlah,
                     'harga_normal' => $baris->hargaNormal,
                     'harga_deal' => $baris->hargaDeal,
-                    'harga_modal_satuan' => $baris->hargaModalSatuan,
-                    'subtotal' => $baris->subtotal,
                     'is_bonus' => $baris->isBonus,
                 ]);
+                $detailPenjualan->harga_modal_satuan = $baris->hargaModalSatuan;
+                $detailPenjualan->subtotal = $baris->subtotal;
+                $detailPenjualan->save();
             }
 
             foreach ($kebutuhan as $idBarang => $detail) {
