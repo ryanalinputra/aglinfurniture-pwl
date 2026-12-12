@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\ActivityLog;
+use App\Models\PaketBundling;
 use App\Models\User;
 use App\Services\Master\UserService;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,6 +45,15 @@ class RbacTest extends TestCase
         $this->put(route('owner.users.update', $targetUser), [])->assertStatus(403);
         $this->patch(route('owner.users.toggle-aktif', $targetUser))->assertStatus(403);
         $this->post(route('owner.users.reset-password', $targetUser), [])->assertStatus(403);
+
+        $paket = PaketBundling::factory()->create();
+
+        $this->get(route('owner.kategori.index'))->assertStatus(403);
+        $this->get(route('owner.barang.index'))->assertStatus(403);
+        $this->get(route('owner.paket.index'))->assertStatus(403);
+        $this->patch(route('owner.paket.toggle-aktif', $paket))->assertStatus(403);
+        $this->get(route('owner.supplier.index'))->assertStatus(403);
+        $this->get(route('owner.pelanggan.index'))->assertStatus(403);
     }
 
     public function test_owner_diizinkan_di_area_owner_dan_ditolak_403_di_pos_kasir(): void
@@ -112,6 +123,22 @@ class RbacTest extends TestCase
 
         // Tidak ada endpoint hapus user (FR-MST-09)
         $this->delete("/owner/users/{$kasir->id_user}")->assertStatus(405);
+
+        // AC-1.6: seluruh perubahan user tercatat di activity_logs tanpa membocorkan password
+        foreach (['USER_BUAT', 'USER_UBAH', 'USER_NONAKTIF', 'USER_AKTIF', 'USER_PASSWORD_RESET'] as $aksi) {
+            $log = ActivityLog::query()
+                ->where('aksi', $aksi)
+                ->where('modul', 'user')
+                ->where('referensi_id', (string) $kasir->id_user)
+                ->first();
+
+            $this->assertNotNull($log, "Log aksi {$aksi} tidak ditemukan.");
+            $this->assertSame($owner->id_user, $log->id_user);
+            $encoded = json_encode($log->deskripsi);
+            $this->assertIsString($encoded);
+            $this->assertStringNotContainsString('KasirBaru123!', $encoded);
+            $this->assertStringNotContainsString('ResetBaru999!', $encoded);
+        }
     }
 
     public function test_owner_tidak_dapat_menonaktifkan_dirinya_sendiri_atau_mengubah_peran_sendiri(): void
