@@ -255,4 +255,207 @@ class PerhitunganTransaksiServiceTest extends TestCase
 
         $this->service->tentukanPembayaran('Cicilan', '1000.00', '100000.00', 7);
     }
+
+    public function test_paket_memakai_harga_paket_dan_modal_total_paket(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 2,
+                'harga_normal' => '150000.00',
+                'harga_deal' => '140000.00',
+                'harga_modal_satuan' => '90000.00',
+                'is_bonus' => false,
+            ],
+        ]);
+
+        $this->assertSame('300000.00', $hasil->totalHargaAwal);
+        $this->assertSame('280000.00', $hasil->totalAkhir);
+        $this->assertSame('20000.00', $hasil->totalDiskonNego);
+        $this->assertSame('180000.00', $hasil->totalModal);
+        $this->assertSame('100000.00', $hasil->labaKotor);
+        $this->assertSame('90000.00', $hasil->baris[0]->hargaModalSatuan);
+        $this->assertSame('180000.00', $hasil->baris[0]->totalModal);
+    }
+
+    public function test_paket_bonus_tetap_membebankan_modal_total_paket(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 1,
+                'harga_normal' => '150000.00',
+                'harga_modal_satuan' => '90000.00',
+                'is_bonus' => true,
+            ],
+        ]);
+
+        $this->assertSame('0.00', $hasil->totalHargaAwal);
+        $this->assertSame('0.00', $hasil->totalAkhir);
+        $this->assertSame('0.00', $hasil->totalDiskonNego);
+        $this->assertSame('90000.00', $hasil->totalModal);
+        $this->assertSame('-90000.00', $hasil->labaKotor);
+        $this->assertTrue($hasil->adaBonus);
+    }
+
+    public function test_jual_di_bawah_modal_menghasilkan_laba_kotor_negatif(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 2,
+                'harga_normal' => '50000.00',
+                'harga_deal' => '40000.00',
+                'harga_modal_satuan' => '45000.00',
+            ],
+        ]);
+
+        $this->assertSame('80000.00', $hasil->totalAkhir);
+        $this->assertSame('90000.00', $hasil->totalModal);
+        $this->assertSame('-10000.00', $hasil->labaKotor);
+    }
+
+    public function test_nego_berbeda_per_baris_memakai_diskon_masing_masing(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 1,
+                'harga_normal' => '10000.00',
+                'harga_deal' => '7500.00',
+                'harga_modal_satuan' => '5000.00',
+            ],
+            [
+                'jumlah' => 2,
+                'harga_normal' => '10000.00',
+                'harga_deal' => '9000.00',
+                'harga_modal_satuan' => '6000.00',
+            ],
+        ]);
+
+        $this->assertSame('2500.00', $hasil->baris[0]->diskon);
+        $this->assertSame('2000.00', $hasil->baris[1]->diskon);
+        $this->assertSame('4500.00', $hasil->totalDiskonNego);
+        $this->assertSame('25500.00', $hasil->totalAkhir);
+    }
+
+    public function test_nilai_uang_lebih_dari_dua_desimal_dinormalisasi_half_up(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 2,
+                'harga_normal' => '20000.005',
+                'harga_deal' => '10000.005',
+                'harga_modal_satuan' => '5000.004',
+            ],
+        ]);
+
+        $this->assertSame('20000.01', $hasil->baris[0]->hargaNormal);
+        $this->assertSame('10000.01', $hasil->baris[0]->hargaDeal);
+        $this->assertSame('5000.00', $hasil->baris[0]->hargaModalSatuan);
+        $this->assertSame('40000.02', $hasil->totalHargaAwal);
+        $this->assertSame('20000.02', $hasil->totalAkhir);
+        $this->assertSame('20000.00', $hasil->totalDiskonNego);
+        $this->assertSame('10000.00', $hasil->totalModal);
+    }
+
+    public function test_satuan_paket_dan_bonus_dalam_satu_transaksi_diagregasi(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 2,
+                'harga_normal' => '30000.00',
+                'harga_deal' => '27000.00',
+                'harga_modal_satuan' => '20000.00',
+            ],
+            [
+                'jumlah' => 1,
+                'harga_normal' => '150000.00',
+                'harga_deal' => '150000.00',
+                'harga_modal_satuan' => '90000.00',
+            ],
+            [
+                'jumlah' => 1,
+                'harga_normal' => '20000.00',
+                'harga_modal_satuan' => '15000.00',
+                'is_bonus' => true,
+            ],
+        ]);
+
+        $this->assertSame('210000.00', $hasil->totalHargaAwal);
+        $this->assertSame('204000.00', $hasil->totalAkhir);
+        $this->assertSame('6000.00', $hasil->totalDiskonNego);
+        $this->assertSame('145000.00', $hasil->totalModal);
+        $this->assertSame('59000.00', $hasil->labaKotor);
+        $this->assertSame(4, $hasil->totalItem());
+        $this->assertTrue($hasil->adaItemBonus());
+        $this->assertCount(3, $hasil->baris);
+    }
+
+    public function test_dp_dengan_nominal_desimal_pas_dibulatkan_half_up(): void
+    {
+        $hasil = $this->service->tentukanPembayaran(
+            'DP',
+            '33333.335',
+            '100000.00',
+            9,
+        );
+
+        $this->assertSame('33333.34', $hasil->nominalDibayar);
+        $this->assertSame('66666.66', $hasil->sisaPiutang);
+        $this->assertSame(
+            '100000.00',
+            bcadd($hasil->nominalDibayar, $hasil->sisaPiutang, 2)
+        );
+    }
+
+    public function test_total_akhir_desimal_kecil_pada_lunas_tetap_invarian(): void
+    {
+        $hasil = $this->service->tentukanPembayaran(
+            JenisPembayaran::Lunas,
+            '0.00',
+            '0.005',
+            null,
+        );
+
+        $this->assertSame('0.01', $hasil->nominalDibayar);
+        $this->assertSame('0.00', $hasil->sisaPiutang);
+        $this->assertSame(StatusPembayaran::Lunas, $hasil->statusPembayaran);
+    }
+
+    public function test_to_array_hasil_hitung_siap_dipakai_preview_pos(): void
+    {
+        $hasil = $this->service->hitung([
+            [
+                'jumlah' => 1,
+                'harga_normal' => '30000.00',
+                'harga_deal' => '27000.00',
+                'harga_modal_satuan' => '20000.00',
+            ],
+        ])->toArray();
+
+        $this->assertSame('30000.00', $hasil['total_harga_awal']);
+        $this->assertSame('27000.00', $hasil['total_akhir']);
+        $this->assertSame('3000.00', $hasil['total_diskon_nego']);
+        $this->assertSame('20000.00', $hasil['total_modal']);
+        $this->assertSame('7000.00', $hasil['laba_kotor']);
+        $this->assertFalse($hasil['ada_bonus']);
+        $this->assertSame('27000.00', $hasil['baris'][0]['subtotal']);
+    }
+
+    public function test_to_array_hasil_pembayaran_memuat_enum_sebagai_string(): void
+    {
+        $hasil = $this->service->tentukanPembayaran(
+            'DP',
+            '40000.00',
+            '100000.00',
+            3,
+        )->toArray();
+
+        $this->assertSame(
+            [
+                'jenis_pembayaran' => 'DP',
+                'nominal_dibayar' => '40000.00',
+                'sisa_piutang' => '60000.00',
+                'status_pembayaran' => 'Belum Lunas',
+            ],
+            $hasil
+        );
+    }
 }

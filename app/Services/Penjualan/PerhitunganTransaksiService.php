@@ -5,6 +5,7 @@ namespace App\Services\Penjualan;
 use App\Enums\JenisPembayaran;
 use App\Enums\StatusPembayaran;
 use App\Exceptions\PembayaranTidakValidException;
+use App\Support\Money;
 use InvalidArgumentException;
 
 /**
@@ -14,15 +15,11 @@ use InvalidArgumentException;
  * diuji. PenjualanService bertugas mengambil harga normal/modal dari database
  * lalu menyerahkan baris tervalidasi ke sini.
  *
- * Catatan integrasi: sampai App\Support\Money (milik Alvis) tersedia di branch
- * dev, helper privat di bawah memakai bcmath dengan pembulatan ROUND_HALF_UP
- * 2 desimal. Begitu Money masuk, pemanggilan helper ini cukup didelegasikan ke
- * App\Support\Money tanpa mengubah kontrak publik service.
+ * Seluruh aritmetika uang memakai App\Support\Money (bcmath, ROUND_HALF_UP
+ * 2 desimal) sehingga tidak ada float yang terlibat.
  */
 class PerhitunganTransaksiService
 {
-    private const SKALA_UANG = 2;
-
     /**
      * Menghitung total awal, diskon nego, total akhir, total modal, dan laba kotor.
      *
@@ -30,6 +27,9 @@ class PerhitunganTransaksiService
      * jumlah (int >= 1), harga_normal (string), harga_deal (string, boleh
      * dihilangkan untuk bonus), harga_modal_satuan (string), is_bonus (bool).
      * Harga normal dan modal wajib berasal dari database (BR-07), bukan klien.
+     *
+     * Untuk baris Paket, harga_normal = paket_bundling.harga_paket dan
+     * harga_modal_satuan = total modal satu paket (A.4.3).
      *
      * @param  list<array<string, mixed>>  $items
      */
@@ -72,26 +72,23 @@ class PerhitunganTransaksiService
             );
             $hargaDeal = $this->tentukanHargaDeal($item, $barisKe, $isBonus);
 
-            if (bccomp($hargaDeal, $hargaNormal, self::SKALA_UANG) === 1) {
+            if (Money::compare($hargaDeal, $hargaNormal) > 0) {
                 throw new InvalidArgumentException(
                     "Harga deal baris ke-{$barisKe} (Rp {$hargaDeal}) "
                     ."tidak boleh melebihi harga normal (Rp {$hargaNormal})."
                 );
             }
 
-            $subtotal = $this->kali($jumlah, $hargaDeal);
+            $subtotal = Money::mul($jumlah, $hargaDeal);
             $diskon = $isBonus
                 ? '0.00'
-                : $this->kali(
-                    $jumlah,
-                    bcsub($hargaNormal, $hargaDeal, self::SKALA_UANG)
-                );
-            $totalModalBaris = $this->kali($jumlah, $hargaModalSatuan);
-            $hargaAwalBaris = $isBonus ? '0.00' : $this->kali($jumlah, $hargaNormal);
+                : Money::mul($jumlah, Money::sub($hargaNormal, $hargaDeal));
+            $totalModalBaris = Money::mul($jumlah, $hargaModalSatuan);
+            $hargaAwalBaris = $isBonus ? '0.00' : Money::mul($jumlah, $hargaNormal);
 
-            $totalHargaAwal = $this->tambah($totalHargaAwal, $hargaAwalBaris);
-            $totalAkhir = $this->tambah($totalAkhir, $subtotal);
-            $totalModal = $this->tambah($totalModal, $totalModalBaris);
+            $totalHargaAwal = Money::add($totalHargaAwal, $hargaAwalBaris);
+            $totalAkhir = Money::add($totalAkhir, $subtotal);
+            $totalModal = Money::add($totalModal, $totalModalBaris);
             $adaBonus = $adaBonus || $isBonus;
 
             $baris[] = new BarisHitung(
@@ -107,8 +104,8 @@ class PerhitunganTransaksiService
             );
         }
 
-        $totalDiskonNego = bcsub($totalHargaAwal, $totalAkhir, self::SKALA_UANG);
-        $labaKotor = bcsub($totalAkhir, $totalModal, self::SKALA_UANG);
+        $totalDiskonNego = Money::sub($totalHargaAwal, $totalAkhir);
+        $labaKotor = Money::sub($totalAkhir, $totalModal);
 
         return new HasilHitung(
             baris: $baris,
@@ -146,7 +143,7 @@ class PerhitunganTransaksiService
             );
         }
 
-        if (bccomp($total, '0', self::SKALA_UANG) === 0) {
+        if (Money::isZero($total)) {
             return new HasilPembayaran(
                 jenisPembayaran: JenisPembayaran::Lunas,
                 nominalDibayar: '0.00',
@@ -174,17 +171,14 @@ class PerhitunganTransaksiService
             throw PembayaranTidakValidException::nominalDpTidakValid('0.00', $total);
         }
 
-        if (
-            bccomp($nominal, '0', self::SKALA_UANG) <= 0
-            || bccomp($nominal, $total, self::SKALA_UANG) >= 0
-        ) {
+        if (Money::compare($nominal, '0') <= 0 || Money::compare($nominal, $total) >= 0) {
             throw PembayaranTidakValidException::nominalDpTidakValid($nominal, $total);
         }
 
         return new HasilPembayaran(
             jenisPembayaran: JenisPembayaran::DP,
             nominalDibayar: $nominal,
-            sisaPiutang: bcsub($total, $nominal, self::SKALA_UANG),
+            sisaPiutang: Money::sub($total, $nominal),
             statusPembayaran: StatusPembayaran::BelumLunas,
         );
     }
@@ -210,7 +204,8 @@ class PerhitunganTransaksiService
     }
 
     /**
-     * Normalisasi nilai uang dari database/input menjadi string 2 desimal.
+     * Validasi format lalu normalisasi nilai uang menjadi string 2 desimal
+     * ROUND_HALF_UP. Nilai negatif (di luar laba kotor) ditolak.
      */
     private function normalisasiUang(mixed $nilai, string $label): string
     {
@@ -220,38 +215,14 @@ class PerhitunganTransaksiService
 
         $teks = trim((string) $nilai);
 
-        if (! preg_match('/^-?\d+(\.\d+)?$/', $teks)) {
+        if (preg_match('/^-?\d+(\.\d+)?$/', $teks) !== 1) {
             throw new InvalidArgumentException("Nilai {$label} tidak valid: '{$teks}'.");
         }
 
-        if (bccomp($teks, '0', self::SKALA_UANG + 6) < 0) {
+        if (Money::isNegative($teks)) {
             throw new InvalidArgumentException("Nilai {$label} tidak boleh negatif.");
         }
 
-        return $this->bulatkan($teks);
-    }
-
-    private function kali(int $jumlah, string $harga): string
-    {
-        return $this->bulatkan(bcmul((string) $jumlah, $harga, self::SKALA_UANG + 6));
-    }
-
-    private function tambah(string $kiri, string $kanan): string
-    {
-        return $this->bulatkan(bcadd($kiri, $kanan, self::SKALA_UANG + 6));
-    }
-
-    /**
-     * Pembulatan ROUND_HALF_UP (menjauhi nol) pada 2 desimal.
-     */
-    private function bulatkan(string $nilai): string
-    {
-        $setengah = '0.'.str_repeat('0', self::SKALA_UANG).'5';
-
-        if (bccomp($nilai, '0', self::SKALA_UANG + 6) >= 0) {
-            return bcadd($nilai, $setengah, self::SKALA_UANG);
-        }
-
-        return bcsub($nilai, $setengah, self::SKALA_UANG);
+        return Money::normalize($teks);
     }
 }

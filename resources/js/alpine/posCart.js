@@ -1,0 +1,627 @@
+/**
+ * posCart — state Keranjang Kasir untuk layar POS (PRD A.3.3, B.3.3 & DESIGN.md).
+ *
+ * Modul ini murni state + payload builder. Seluruh nominal dihitung dalam
+ * satuan sen (integer) agar tidak menyentuh aritmetika float; server tetap
+ * otoritas akhir lewat PerhitunganTransaksiService (bcmath).
+ *
+ * Kontrak produk dari `GET /katalog/data` (milik Ryan) yang diharapkan:
+ * {
+ *   id_barang: number,
+ *   nama_barang: string,
+ *   foto_url: string|null,
+ *   harga_jual: number|string,       // rupiah
+ *   stok: number,
+ *   nilai_atribut_1: string|null,    // mis. Warna/Motif
+ *   nilai_atribut_2: string|null,    // mis. Ukuran
+ *   nilai_atribut_3: string|null,    // mis. Ketebalan
+ *   varian: [{                       // opsional bila tiap kombinasi baris sendiri
+ *     id_barang: number,
+ *     nilai_atribut_1: string|null,
+ *     nilai_atribut_2: string|null,
+ *     nilai_atribut_3: string|null,
+ *     harga_jual: number|string,
+ *     stok: number,
+ *   }]
+ * }
+ * Bila `varian` tidak ada, produk tunggal diperlakukan sebagai satu kombinasi.
+ */
+
+const DEFAULT_URLS = {
+    preview: '/kasir/pos/preview',
+    store: '/kasir/pos',
+    pelanggan: '/kasir/pelanggan',
+    transaksi: '/transaksi',
+};
+
+/** Pembulatan half-up untuk pembagian bilangan bulat (tanpa float). */
+export function bulatBagi(numerator, denominator) {
+    if (denominator === 0) {
+        return 0;
+    }
+
+    const tanda = (numerator < 0) !== (denominator < 0) ? -1 : 1;
+    const n = Math.abs(numerator);
+    const d = Math.abs(denominator);
+
+    return tanda * Math.floor((n + Math.floor(d / 2)) / d);
+}
+
+/** Rupiah dari server (number/numeric string) menjadi sen integer. */
+export function keSen(nilai) {
+    if (nilai === null || nilai === undefined || nilai === '') {
+        return 0;
+    }
+
+    if (typeof nilai === 'number') {
+        return Math.round(nilai * 100);
+    }
+
+    const teks = String(nilai).trim();
+    const desimal = teks.includes(',') && !teks.includes('.')
+        ? teks.replace(',', '.')
+        : teks;
+
+    return Math.round(Number(desimal) * 100);
+}
+
+/** Input rupiah pengguna ("1.234.567" / "1234567") menjadi sen integer. */
+export function parseRupiahInput(teks) {
+    const digit = String(teks ?? '').replace(/[^\d]/g, '');
+
+    return digit === '' ? 0 : Number(digit) * 100;
+}
+
+/** Sen menjadi angka rupiah 2 desimal untuk payload JSON. */
+export function senKeRupiah(sen) {
+    return Number((sen / 100).toFixed(2));
+}
+
+/** Format tampilan "Rp 1.234.567" / "Rp 1.234.567,89". */
+export function formatRupiah(sen, denganDesimal = false) {
+    const negatif = sen < 0;
+    const absolut = Math.abs(sen);
+    const rupiah = Math.floor(absolut / 100);
+    const sisaSen = absolut % 100;
+    const ribuan = String(rupiah).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    let hasil = denganDesimal && sisaSen > 0
+        ? `${ribuan},${String(sisaSen).padStart(2, '0')}`
+        : ribuan;
+
+    return `${negatif ? '-' : ''}Rp ${hasil}`;
+}
+
+export function buatIdempotencyKey() {
+    if (globalThis.crypto?.randomUUID) {
+        return globalThis.crypto.randomUUID();
+    }
+
+    return `pos-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function csrfToken() {
+    return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
+}
+
+async function kirimJson(url, body) {
+    const respons = await fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'X-CSRF-TOKEN': csrfToken(),
+            'X-Requested-With': 'XMLHttpRequest',
+        },
+        body: JSON.stringify(body),
+    });
+
+    const data = await respons.json().catch(() => ({}));
+
+    if (!respons.ok) {
+        const error = new Error(data?.message ?? 'Permintaan gagal diproses.');
+        error.status = respons.status;
+        error.errors = data?.errors ?? {};
+
+        throw error;
+    }
+
+    return data;
+}
+
+/**
+ * Factory Alpine: x-data="posCart()" atau x-data="posCart({ urls: { ... } })".
+ */
+export function posCart(config = {}) {
+    const urls = { ...DEFAULT_URLS, ...(config.urls ?? {}) };
+    let urutan = 0;
+
+    return {
+        urls,
+        items: [],
+        pelanggan: { id: null, nama: '', noHp: '', alamat: '' },
+        jenisPembayaran: 'Lunas',
+        nominalDpSen: 0,
+        diskon: { mode: 'persen', nilai: 0 },
+        catatanBonus: '',
+        idempotencyKey: buatIdempotencyKey(),
+        preview: null,
+        memproses: false,
+        errorValidasi: {},
+        pesanError: '',
+        sukses: null,
+
+        varian: {
+            terbuka: false,
+            produk: null,
+            baris: null,
+            warna: null,
+            ukuran: null,
+            atribut3: null,
+            jumlah: 1,
+        },
+
+        get adaBonus() {
+            return this.items.some((item) => item.isBonus);
+        },
+
+        get jumlahItem() {
+            return this.items.reduce((total, item) => total + item.jumlah, 0);
+        },
+
+        get totalHargaAwalSen() {
+            return this.items.reduce(
+                (total, item) => total + (item.isBonus ? 0 : item.hargaNormalSen * item.jumlah),
+                0,
+            );
+        },
+
+        get totalAkhirSen() {
+            return this.items.reduce(
+                (total, item) => total + (item.isBonus ? 0 : item.hargaDealSen * item.jumlah),
+                0,
+            );
+        },
+
+        get totalDiskonSen() {
+            return this.totalHargaAwalSen - this.totalAkhirSen;
+        },
+
+        get sisaPiutangSen() {
+            return Math.max(0, this.totalAkhirSen - this.nominalDibayarEfektifSen);
+        },
+
+        get nominalDibayarEfektifSen() {
+            return this.jenisPembayaran === 'DP'
+                ? Math.min(this.nominalDpSen, this.totalAkhirSen)
+                : this.totalAkhirSen;
+        },
+
+        get perluCatatanBonus() {
+            return this.adaBonus && this.catatanBonus.trim() === '';
+        },
+
+        get butuhPelanggan() {
+            return this.jenisPembayaran === 'DP';
+        },
+
+        get pelangganLengkap() {
+            return this.pelanggan.nama.trim() !== '' && this.pelanggan.noHp.trim() !== '';
+        },
+
+        get bisaSimpan() {
+            return this.items.length > 0
+                && !this.memproses
+                && !this.perluCatatanBonus
+                && (!this.butuhPelanggan || this.pelangganLengkap)
+                && (this.jenisPembayaran !== 'DP'
+                    || (this.nominalDpSen > 0 && this.nominalDpSen < this.totalAkhirSen));
+        },
+
+        get totalHargaAwal() {
+            return formatRupiah(this.totalHargaAwalSen);
+        },
+
+        get totalAkhir() {
+            return formatRupiah(this.totalAkhirSen);
+        },
+
+        get totalDiskon() {
+            return formatRupiah(this.totalDiskonSen);
+        },
+
+        get sisaPiutang() {
+            return formatRupiah(this.sisaPiutangSen);
+        },
+
+        // ---------------------------------------------------------------
+        // Modal Pilih Varian (warna/motif, ukuran, atribut ketiga)
+        // ---------------------------------------------------------------
+        bukaVarian(produk) {
+            const baris = this.normalisasiVarian(produk);
+            const pertama = baris[0] ?? null;
+
+            this.varian = {
+                terbuka: true,
+                produk,
+                baris,
+                warna: pertama?.warna ?? null,
+                ukuran: pertama?.ukuran ?? null,
+                atribut3: pertama?.atribut3 ?? null,
+                jumlah: 1,
+            };
+        },
+
+        tutupVarian() {
+            this.varian.terbuka = false;
+            this.varian.produk = null;
+            this.varian.baris = null;
+        },
+
+        normalisasiVarian(produk) {
+            const sumber = Array.isArray(produk?.varian) && produk.varian.length > 0
+                ? produk.varian
+                : [produk];
+
+            return sumber.map((varian) => ({
+                idBarang: varian.id_barang ?? produk.id_barang,
+                warna: varian.nilai_atribut_1 ?? produk.nilai_atribut_1 ?? null,
+                ukuran: varian.nilai_atribut_2 ?? produk.nilai_atribut_2 ?? null,
+                atribut3: varian.nilai_atribut_3 ?? produk.nilai_atribut_3 ?? null,
+                hargaJualSen: keSen(varian.harga_jual ?? produk.harga_jual),
+                stok: Number(varian.stok ?? produk.stok ?? 0),
+            }));
+        },
+
+        get pilihanWarna() {
+            return [...new Set(this.varian.baris.map((baris) => baris.warna).filter(Boolean))];
+        },
+
+        get pilihanUkuran() {
+            return [...new Set(this.varian.baris.map((baris) => baris.ukuran).filter(Boolean))];
+        },
+
+        get barisVarianTerpilih() {
+            return this.varian.baris.find((baris) => (
+                (baris.warna ?? null) === (this.varian.warna ?? null)
+                && (baris.ukuran ?? null) === (this.varian.ukuran ?? null)
+                && (baris.atribut3 ?? null) === (this.varian.atribut3 ?? null)
+            )) ?? null;
+        },
+
+        get stokVarianTerpilih() {
+            return this.barisVarianTerpilih?.stok ?? 0;
+        },
+
+        get hargaVarianTerpilih() {
+            return formatRupiah(this.barisVarianTerpilih?.hargaJualSen ?? 0);
+        },
+
+        pilihVarian(atribut, nilai) {
+            if (!['warna', 'ukuran', 'atribut3'].includes(atribut)) {
+                return;
+            }
+
+            this.varian[atribut] = nilai;
+        },
+
+        tambahDariModal() {
+            const baris = this.barisVarianTerpilih;
+            const produk = this.varian.produk;
+
+            if (!baris || !produk) {
+                return;
+            }
+
+            const jumlah = Math.min(
+                Math.max(1, Number(this.varian.jumlah) || 1),
+                Math.max(1, baris.stok),
+            );
+
+            this.tambahItem({
+                tipeItem: 'Satuan',
+                idBarang: baris.idBarang,
+                idPaket: null,
+                nama: produk.nama_barang,
+                fotoUrl: produk.foto_url ?? null,
+                hargaNormalSen: baris.hargaJualSen,
+                jumlah,
+                varian: {
+                    warna: baris.warna,
+                    ukuran: baris.ukuran,
+                    atribut3: baris.atribut3,
+                },
+                stokTersedia: baris.stok,
+            });
+
+            this.tutupVarian();
+        },
+
+        // ---------------------------------------------------------------
+        // Keranjang
+        // ---------------------------------------------------------------
+        tambahItem(item) {
+            const kunci = [
+                item.tipeItem,
+                item.idBarang ?? item.idPaket,
+                item.varian?.warna ?? '',
+                item.varian?.ukuran ?? '',
+                item.varian?.atribut3 ?? '',
+                item.isBonus ? 'bonus' : 'jual',
+            ].join('|');
+
+            const ada = this.items.find((baris) => baris.kunci === kunci);
+
+            if (ada) {
+                ada.jumlah += item.jumlah;
+
+                return;
+            }
+
+            urutan += 1;
+
+            this.items.push({
+                kunci,
+                urutan,
+                tipeItem: item.tipeItem,
+                idBarang: item.idBarang ?? null,
+                idPaket: item.idPaket ?? null,
+                nama: item.nama ?? '',
+                fotoUrl: item.fotoUrl ?? null,
+                varian: item.varian ?? null,
+                hargaNormalSen: Math.max(0, Math.round(Number(item.hargaNormalSen) || 0)),
+                hargaDealSen: Math.max(0, Math.round(Number(item.hargaNormalSen) || 0)),
+                jumlah: Math.max(1, Number(item.jumlah) || 1),
+                isBonus: Boolean(item.isBonus),
+                stokTersedia: Number(item.stokTersedia ?? 0),
+            });
+
+            this.terapkanDiskon();
+        },
+
+        ubahJumlah(item, selisih) {
+            item.jumlah = Math.max(1, item.jumlah + selisih);
+            this.terapkanDiskon();
+        },
+
+        setJumlah(item, nilai) {
+            item.jumlah = Math.max(1, Number(nilai) || 1);
+            this.terapkanDiskon();
+        },
+
+        hapusItem(kunci) {
+            this.items = this.items.filter((item) => item.kunci !== kunci);
+            this.terapkanDiskon();
+        },
+
+        kosongkan() {
+            this.items = [];
+            this.pelanggan = { id: null, nama: '', noHp: '', alamat: '' };
+            this.jenisPembayaran = 'Lunas';
+            this.nominalDpSen = 0;
+            this.diskon = { mode: 'persen', nilai: 0 };
+            this.catatanBonus = '';
+            this.preview = null;
+            this.errorValidasi = {};
+            this.pesanError = '';
+            this.idempotencyKey = buatIdempotencyKey();
+        },
+
+        toggleBonus(item) {
+            item.isBonus = !item.isBonus;
+            item.hargaDealSen = item.isBonus ? 0 : item.hargaNormalSen;
+            this.terapkanDiskon();
+        },
+
+        setDiskonMode(mode) {
+            if (mode !== 'persen' && mode !== 'rupiah') {
+                return;
+            }
+
+            this.diskon.mode = mode;
+            this.diskon.nilai = 0;
+            this.terapkanDiskon();
+        },
+
+        setDiskonNilai(nilai) {
+            this.diskon.nilai = Math.max(0, Number(nilai) || 0);
+            this.terapkanDiskon();
+        },
+
+        /**
+         * Diskon global (% atau Rp) didistribusikan ke harga_deal per baris
+         * (DESIGN.md 9.x butir 2). Baris bonus selalu 0 dan harga_deal
+         * dibatasi 0..harga_normal. Server tetap menghitung ulang saat simpan.
+         */
+        terapkanDiskon() {
+            const barisJual = this.items.filter((item) => !item.isBonus);
+
+            if (barisJual.length === 0) {
+                this.items.forEach((item) => {
+                    item.hargaDealSen = item.isBonus ? 0 : item.hargaNormalSen;
+                });
+
+                return;
+            }
+
+            if (this.diskon.mode === 'persen') {
+                const basisPoin = Math.round(Math.min(100, Math.max(0, this.diskon.nilai)) * 100);
+
+                barisJual.forEach((item) => {
+                    const diskonUnit = bulatBagi(item.hargaNormalSen * basisPoin, 10000);
+                    item.hargaDealSen = Math.max(0, item.hargaNormalSen - diskonUnit);
+                });
+
+                return;
+            }
+
+            const totalNormal = barisJual.reduce(
+                (total, item) => total + item.hargaNormalSen * item.jumlah,
+                0,
+            );
+            const targetDiskon = Math.min(
+                parseRupiahInput(this.diskon.nilai),
+                totalNormal,
+            );
+            const normalPerBaris = barisJual.map(
+                (item) => item.hargaNormalSen * item.jumlah,
+            );
+            const alokasi = normalPerBaris.map(() => 0);
+
+            // Bagian proporsional (floor) lebih dulu agar tidak ada baris melebihi
+            // harga normal, lalu sisa sen dibagikan berurutan sampai target pas.
+            barisJual.forEach((_item, indeks) => {
+                alokasi[indeks] = Math.min(
+                    normalPerBaris[indeks],
+                    bulatBagi(targetDiskon * normalPerBaris[indeks], totalNormal),
+                );
+            });
+
+            let sisaAlokasi = targetDiskon - alokasi.reduce((total, n) => total + n, 0);
+
+            for (let indeks = 0; indeks < alokasi.length && sisaAlokasi > 0; indeks += 1) {
+                const kapasitas = normalPerBaris[indeks] - alokasi[indeks];
+                const tambahan = Math.min(kapasitas, sisaAlokasi);
+
+                alokasi[indeks] += tambahan;
+                sisaAlokasi -= tambahan;
+            }
+
+            barisJual.forEach((item, indeks) => {
+                const diskonUnit = Math.min(
+                    item.hargaNormalSen,
+                    bulatBagi(alokasi[indeks], item.jumlah),
+                );
+
+                item.hargaDealSen = item.hargaNormalSen - diskonUnit;
+            });
+        },
+
+        setJenisPembayaran(jenis) {
+            this.jenisPembayaran = jenis === 'DP' ? 'DP' : 'Lunas';
+
+            if (this.jenisPembayaran === 'Lunas') {
+                this.nominalDpSen = 0;
+            }
+        },
+
+        setNominalDpInput(teks) {
+            this.nominalDpSen = parseRupiahInput(teks);
+        },
+
+        setPelanggan(field, nilai) {
+            if (!['id', 'nama', 'noHp', 'alamat'].includes(field)) {
+                return;
+            }
+
+            this.pelanggan[field] = nilai;
+        },
+
+        // ---------------------------------------------------------------
+        // Payload & AJAX
+        // ---------------------------------------------------------------
+        payload() {
+            return {
+                idempotency_key: this.idempotencyKey,
+                id_pelanggan: this.pelanggan.id ?? null,
+                jenis_pembayaran: this.jenisPembayaran,
+                nominal_dibayar: senKeRupiah(
+                    this.jenisPembayaran === 'DP'
+                        ? this.nominalDpSen
+                        : this.totalAkhirSen,
+                ),
+                catatan_bonus: this.adaBonus ? this.catatanBonus.trim() : null,
+                items: this.items.map((item) => ({
+                    tipe_item: item.tipeItem,
+                    ...(item.tipeItem === 'Paket'
+                        ? { id_paket: item.idPaket }
+                        : { id_barang: item.idBarang }),
+                    jumlah: item.jumlah,
+                    harga_deal: item.isBonus ? 0 : senKeRupiah(item.hargaDealSen),
+                    is_bonus: item.isBonus,
+                })),
+            };
+        },
+
+        validasiKlien() {
+            const error = {};
+
+            if (this.items.length === 0) {
+                error.items = 'Keranjang masih kosong.';
+            }
+
+            if (this.perluCatatanBonus) {
+                error.catatan_bonus = 'Catatan bonus wajib diisi bila ada item bonus.';
+            }
+
+            if (this.butuhPelanggan && !this.pelangganLengkap) {
+                error.id_pelanggan = 'Pembayaran DP wajib mengisi nama dan No. HP pelanggan.';
+            }
+
+            if (this.jenisPembayaran === 'DP') {
+                if (this.nominalDpSen <= 0 || this.nominalDpSen >= this.totalAkhirSen) {
+                    error.nominal_dibayar = 'Nominal DP harus lebih dari 0 dan kurang dari total akhir.';
+                }
+            }
+
+            this.errorValidasi = error;
+
+            return Object.keys(error).length === 0;
+        },
+
+        async mintaPreview() {
+            if (!this.validasiKlien()) {
+                return null;
+            }
+
+            this.memproses = true;
+            this.pesanError = '';
+
+            try {
+                this.preview = await kirimJson(this.urls.preview, this.payload());
+
+                return this.preview;
+            } catch (error) {
+                this.tanganiError(error);
+
+                return null;
+            } finally {
+                this.memproses = false;
+            }
+        },
+
+        async simpan() {
+            if (!this.validasiKlien()) {
+                return;
+            }
+
+            this.memproses = true;
+            this.pesanError = '';
+            this.errorValidasi = {};
+
+            try {
+                const hasil = await kirimJson(this.urls.store, this.payload());
+                this.sukses = hasil?.no_faktur ?? null;
+
+                if (hasil?.id_transaksi && this.urls.transaksi) {
+                    window.location.assign(`${this.urls.transaksi}/${hasil.id_transaksi}`);
+                }
+
+                return hasil;
+            } catch (error) {
+                this.tanganiError(error);
+                this.idempotencyKey = buatIdempotencyKey();
+
+                return null;
+            } finally {
+                this.memproses = false;
+            }
+        },
+
+        tanganiError(error) {
+            this.pesanError = error?.message ?? 'Terjadi kesalahan. Coba lagi.';
+            this.errorValidasi = error?.errors ?? {};
+        },
+    };
+}
