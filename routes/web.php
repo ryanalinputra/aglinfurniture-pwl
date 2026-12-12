@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Owner\BarangController;
+use App\Http\Controllers\Owner\KategoriController;
+use App\Http\Controllers\Owner\PelangganController;
+use App\Http\Controllers\Owner\SupplierController;
 use App\Http\Controllers\Owner\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -43,5 +47,10 @@ Route::middleware(['auth', 'active_user'])->group(function () {
                 ->name('users.toggle-aktif');
             Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])
                 ->name('users.reset-password');
+
+            Route::resource('kategori', KategoriController::class)->except(['show']);
+            Route::resource('barang', BarangController::class)->except(['show']);
+            Route::resource('supplier', SupplierController::class)->except(['show']);
+            Route::resource('pelanggan', PelangganController::class)->except(['show']);
         });
 });

@@ -4,6 +4,7 @@ namespace App\Services\Master;
 
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -14,7 +15,7 @@ class UserService
     {
         $this->ensureOwner($actor);
 
-        return DB::transaction(function () use ($data): User {
+        return DB::transaction(function () use ($actor, $data): User {
             $user = User::query()->create([
                 'nama_lengkap' => trim((string) $data['nama_lengkap']),
                 'username' => trim((string) $data['username']),
@@ -26,7 +27,18 @@ class UserService
                 'status_aktif' => array_key_exists('status_aktif', $data) ? (bool) $data['status_aktif'] : true,
             ]);
 
-            // TODO(Alvis): ActivityLogService::catat('USER_BUAT', 'user', (string) $user->id_user, ['actor_id' => $actor->id_user, 'username' => $user->username, 'role' => $user->cekRole()]);
+            ActivityLogService::catat(
+                'USER_BUAT',
+                'user',
+                (string) $user->id_user,
+                [
+                    'username' => $user->username,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'role' => $user->cekRole(),
+                    'status_aktif' => $user->status_aktif,
+                ],
+                $actor->id_user,
+            );
 
             return $user;
         });
@@ -44,6 +56,14 @@ class UserService
                 ->get();
 
             $target->refresh();
+
+            $sebelum = [
+                'nama_lengkap' => $target->nama_lengkap,
+                'username' => $target->username,
+                'no_hp' => $target->no_hp,
+                'role' => $target->cekRole(),
+                'status_aktif' => $target->status_aktif,
+            ];
 
             $newRole = $data['role'] instanceof Role ? $data['role'] : Role::from((string) $data['role']);
             $newStatus = array_key_exists('status_aktif', $data)
@@ -87,7 +107,23 @@ class UserService
             ]);
             $target->save();
 
-            // TODO(Alvis): ActivityLogService::catat('USER_UBAH', 'user', (string) $target->id_user, ['actor_id' => $actor->id_user, 'username' => $target->username, 'role' => $target->cekRole(), 'status_aktif' => $target->status_aktif]);
+            ActivityLogService::catat(
+                'USER_UBAH',
+                'user',
+                (string) $target->id_user,
+                [
+                    'username' => $target->username,
+                    'sebelum' => $sebelum,
+                    'sesudah' => [
+                        'nama_lengkap' => $target->nama_lengkap,
+                        'username' => $target->username,
+                        'no_hp' => $target->no_hp,
+                        'role' => $target->cekRole(),
+                        'status_aktif' => $target->status_aktif,
+                    ],
+                ],
+                $actor->id_user,
+            );
 
             return $target;
         });
@@ -123,7 +159,17 @@ class UserService
             $target->status_aktif = ! $target->status_aktif;
             $target->save();
 
-            // TODO(Alvis): ActivityLogService::catat($target->status_aktif ? 'USER_AKTIF' : 'USER_NONAKTIF', 'user', (string) $target->id_user, ['actor_id' => $actor->id_user, 'username' => $target->username]);
+            ActivityLogService::catat(
+                $target->status_aktif ? 'USER_AKTIF' : 'USER_NONAKTIF',
+                'user',
+                (string) $target->id_user,
+                [
+                    'username' => $target->username,
+                    'nama_lengkap' => $target->nama_lengkap,
+                    'status_aktif' => $target->status_aktif,
+                ],
+                $actor->id_user,
+            );
 
             return $target;
         });
@@ -133,12 +179,21 @@ class UserService
     {
         $this->ensureOwner($actor);
 
-        return DB::transaction(function () use ($target, $passwordBaru): User {
+        return DB::transaction(function () use ($actor, $target, $passwordBaru): User {
             $target->refresh();
             $target->password = $passwordBaru;
             $target->save();
 
-            // TODO(Alvis): ActivityLogService::catat('USER_PASSWORD_RESET', 'user', (string) $target->id_user, ['actor_id' => $actor->id_user, 'username' => $target->username]);
+            ActivityLogService::catat(
+                'USER_PASSWORD_RESET',
+                'user',
+                (string) $target->id_user,
+                [
+                    'username' => $target->username,
+                    'nama_lengkap' => $target->nama_lengkap,
+                ],
+                $actor->id_user,
+            );
 
             return $target;
         });
