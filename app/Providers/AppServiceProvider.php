@@ -47,14 +47,30 @@ class AppServiceProvider extends ServiceProvider
         View::composer(['layouts.partials.navbar', 'layouts.partials.sidebar'], function (IlluminateView $view): void {
             $stokMenipisCount = 0;
             $stokHabisCount = 0;
+            $user = auth()->user();
 
-            if (auth()->user()?->isOwner()) {
-                $stokMenipisCount = Barang::query()
-                    ->whereColumn('stok', '<=', 'stok_minimum')
-                    ->count();
-                $stokHabisCount = Barang::query()
-                    ->where('stok', 0)
-                    ->count();
+            if ($user?->isOwner()) {
+                $cacheKey = '_aglin_stok_alert_counts_'.$user->id_user;
+                $request = app()->bound('request') ? request() : null;
+                $cached = $request?->attributes->get($cacheKey);
+
+                if (! is_array($cached)) {
+                    $stats = Barang::query()
+                        ->whereColumn('stok', '<=', 'stok_minimum')
+                        ->selectRaw('COUNT(*) as menipis_count, COALESCE(SUM(CASE WHEN stok = 0 THEN 1 ELSE 0 END), 0) as habis_count')
+                        ->toBase()
+                        ->first();
+
+                    $cached = [
+                        'menipis' => (int) ($stats->menipis_count ?? 0),
+                        'habis' => (int) ($stats->habis_count ?? 0),
+                    ];
+
+                    $request?->attributes->set($cacheKey, $cached);
+                }
+
+                $stokMenipisCount = $cached['menipis'];
+                $stokHabisCount = $cached['habis'];
             }
 
             $view->with([

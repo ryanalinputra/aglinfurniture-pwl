@@ -336,13 +336,17 @@ class InventoriService
      */
     public function ringkasanStokMenipis(int $limit = 5): array
     {
-        $baseQuery = Barang::query()->stokMenipis();
+        $stats = Barang::query()
+            ->whereColumn('stok', '<=', 'stok_minimum')
+            ->selectRaw('COUNT(*) as total_count, COALESCE(SUM(CASE WHEN stok = 0 THEN 1 ELSE 0 END), 0) as habis_count')
+            ->toBase()
+            ->first();
 
         return [
-            'total' => (clone $baseQuery)->count(),
-            'habis_count' => (clone $baseQuery)->where('stok', 0)->count(),
+            'total' => (int) ($stats->total_count ?? 0),
+            'habis_count' => (int) ($stats->habis_count ?? 0),
             'items' => $limit > 0
-                ? $baseQuery->with('kategori')->limit($limit)->get()
+                ? Barang::query()->stokMenipis()->with('kategori')->limit($limit)->get()
                 : new Collection,
         ];
     }
@@ -354,13 +358,21 @@ class InventoriService
      */
     public function ringkasanHutangSupplier(): array
     {
-        $belumLunas = BarangMasuk::query()->belumLunas();
-        $totalHutang = (string) ((clone $belumLunas)->sum('sisa_hutang') ?? '0.00');
+        $summary = BarangMasuk::query()
+            ->belumLunas()
+            ->selectRaw('COALESCE(SUM(sisa_hutang), 0) as total_hutang')
+            ->selectRaw('COUNT(*) as belum_lunas_count')
+            ->selectRaw(
+                'COALESCE(SUM(CASE WHEN jatuh_tempo IS NOT NULL AND DATE(jatuh_tempo) < ? THEN 1 ELSE 0 END), 0) as lewat_jatuh_tempo_count',
+                [today()->toDateString()],
+            )
+            ->toBase()
+            ->first();
 
         return [
-            'total_hutang' => Money::normalize($totalHutang),
-            'belum_lunas_count' => (clone $belumLunas)->count(),
-            'lewat_jatuh_tempo_count' => BarangMasuk::query()->jatuhTempoTerlewat()->count(),
+            'total_hutang' => Money::normalize((string) ($summary->total_hutang ?? '0.00')),
+            'belum_lunas_count' => (int) ($summary->belum_lunas_count ?? 0),
+            'lewat_jatuh_tempo_count' => (int) ($summary->lewat_jatuh_tempo_count ?? 0),
         ];
     }
 
