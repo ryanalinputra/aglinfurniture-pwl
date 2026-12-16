@@ -7,6 +7,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
@@ -29,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
     {
         Blade::component('layouts.app', 'layouts.app');
         Blade::component('layouts.guest', 'layouts.guest');
+
+        if ($this->app->environment('production') || (bool) env('VERCEL', false)) {
+            URL::forceScheme('https');
+        }
 
         RateLimiter::for('login', function (Request $request): array {
             $username = Str::lower(trim((string) $request->input('username', '')));
