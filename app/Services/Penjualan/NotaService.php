@@ -17,7 +17,9 @@ class NotaService
             'detailPenjualan.paket',
         ]);
 
-        $logoPath = public_path('images/logo.svg');
+        $logoMarkPath = public_path('images/logo-mark.svg');
+        $logoFallbackPath = public_path('images/logo.svg');
+        $logoPath = is_file($logoMarkPath) ? $logoMarkPath : $logoFallbackPath;
         $logoDataUri = is_file($logoPath)
             ? 'data:image/svg+xml;base64,'.base64_encode((string) file_get_contents($logoPath))
             : null;

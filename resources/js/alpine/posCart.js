@@ -105,6 +105,39 @@ function csrfToken() {
     return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 }
 
+function uraiNamaPaket(namaPaket) {
+    const teks = String(namaPaket ?? '').trim();
+    const denganMotif = teks.match(/^(.+?)\s*[—–-]\s*(.+?)\s*\(([^()]+)\)\s*$/);
+    if (denganMotif) {
+        return {
+            baseName: denganMotif[1].trim(),
+            motif: denganMotif[2].trim(),
+            ukuran: denganMotif[3].trim(),
+        };
+    }
+
+    const denganUkuran = teks.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+    if (denganUkuran) {
+        return {
+            baseName: denganUkuran[1].trim(),
+            motif: null,
+            ukuran: denganUkuran[2].trim(),
+        };
+    }
+
+    return {
+        baseName: teks,
+        motif: null,
+        ukuran: null,
+    };
+}
+
+function urutanUkuran(ukuran) {
+    const match = String(ukuran ?? '').match(/\d+/);
+
+    return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
+}
+
 async function kirimJson(url, body) {
     const respons = await fetch(url, {
         method: 'POST',
@@ -148,9 +181,12 @@ export function posCart(config = {}) {
         memuatKatalog: false,
         items: [],
         pelanggan: { id: null, nama: '', noHp: '', alamat: '' },
-        jenisPembayaran: 'Lunas',
-        nominalDpSen: 0,
-        diskon: { mode: 'persen', nilai: 0 },
+        metodePengambilan: 'Diambil',
+        keranjangTerbuka: false,
+        nominalBayarSen: 0,
+        nominalBayarInput: '',
+        diskonInput: '',
+        diskon: { mode: 'rupiah', nilai: 0 },
         catatanBonus: '',
         idempotencyKey: buatIdempotencyKey(),
         preview: null,
@@ -162,7 +198,7 @@ export function posCart(config = {}) {
         varian: {
             terbuka: false,
             produk: null,
-            baris: null,
+            baris: [],
             warna: null,
             ukuran: null,
             atribut3: null,
@@ -195,35 +231,73 @@ export function posCart(config = {}) {
             return this.totalHargaAwalSen - this.totalAkhirSen;
         },
 
-        get sisaPiutangSen() {
-            return Math.max(0, this.totalAkhirSen - this.nominalDibayarEfektifSen);
+        get jenisPembayaran() {
+            if (this.items.length === 0) {
+                return 'Belum';
+            }
+
+            if (this.totalAkhirSen === 0 || this.nominalBayarSen >= this.totalAkhirSen) {
+                return 'Lunas';
+            }
+
+            if (this.nominalBayarSen > 0) {
+                return 'DP';
+            }
+
+            return 'Bayar Nanti';
+        },
+
+        get statusBarangAwal() {
+            return this.metodePengambilan === 'Dikirim' ? 'Belum Dikirim' : 'Belum Diambil';
         },
 
         get nominalDibayarEfektifSen() {
-            return this.jenisPembayaran === 'DP'
-                ? Math.min(this.nominalDpSen, this.totalAkhirSen)
-                : this.totalAkhirSen;
+            return this.jenisPembayaran === 'Lunas'
+                ? this.totalAkhirSen
+                : this.nominalBayarSen;
+        },
+
+        get sisaPiutangSen() {
+            return this.jenisPembayaran === 'DP' || this.jenisPembayaran === 'Bayar Nanti'
+                ? Math.max(0, this.totalAkhirSen - this.nominalBayarSen)
+                : 0;
+        },
+
+        get kembalianSen() {
+            return this.totalAkhirSen > 0 && this.nominalBayarSen > this.totalAkhirSen
+                ? this.nominalBayarSen - this.totalAkhirSen
+                : 0;
+        },
+
+        get kembalian() {
+            return formatRupiah(this.kembalianSen);
         },
 
         get perluCatatanBonus() {
             return this.adaBonus && this.catatanBonus.trim() === '';
         },
 
+        get namaPelangganTerisi() {
+            return this.pelanggan.nama.trim() !== '';
+        },
+
         get butuhPelanggan() {
-            return this.jenisPembayaran === 'DP';
+            return true;
+        },
+
+        get butuhNoHpPelanggan() {
+            return false;
         },
 
         get pelangganLengkap() {
-            return this.pelanggan.nama.trim() !== '' && this.pelanggan.noHp.trim() !== '';
+            return this.namaPelangganTerisi;
         },
 
         get bisaSimpan() {
             return this.items.length > 0
                 && !this.memproses
                 && !this.perluCatatanBonus
-                && (!this.butuhPelanggan || this.pelangganLengkap)
-                && (this.jenisPembayaran !== 'DP'
-                    || (this.nominalDpSen > 0 && this.nominalDpSen < this.totalAkhirSen));
+                && this.pelangganLengkap;
         },
 
         get totalHargaAwal() {
@@ -243,11 +317,11 @@ export function posCart(config = {}) {
         },
 
         // ---------------------------------------------------------------
-        // Modal Pilih Varian (warna/motif, ukuran, atribut ketiga)
+        // Modal Pilih Varian (warna/motif, ukuran, atribut ketiga / Paket)
         // ---------------------------------------------------------------
         bukaVarian(produk) {
             const baris = this.normalisasiVarian(produk);
-            const pertama = baris[0] ?? null;
+            const pertama = baris.find((b) => b.stok > 0) ?? baris[0] ?? null;
 
             this.varian = {
                 terbuka: true,
@@ -263,34 +337,66 @@ export function posCart(config = {}) {
         tutupVarian() {
             this.varian.terbuka = false;
             this.varian.produk = null;
-            this.varian.baris = null;
+            this.varian.baris = [];
         },
 
         normalisasiVarian(produk) {
             const sumber = Array.isArray(produk?.varian) && produk.varian.length > 0
                 ? produk.varian
                 : [produk];
+            const isPaket = (produk?.jenis === 'Paket') || (this.jenis === 'Paket' && produk?.id_paket != null);
+
+            if (isPaket) {
+                return sumber.map((varian) => ({
+                    tipeItem: 'Paket',
+                    idBarang: null,
+                    idPaket: varian.id_paket ?? produk.id_paket,
+                    namaPaket: varian.nama_paket_asli ?? varian.nama_paket ?? produk.nama_paket,
+                    warna: varian.motif ?? varian.nilai_atribut_1 ?? null,
+                    ukuran: varian.ukuran ?? varian.nilai_atribut_2 ?? null,
+                    atribut3: null,
+                    hargaJualSen: keSen(varian.harga_paket ?? produk.harga_paket),
+                    stok: Number(varian.stok_efektif ?? produk.stok_efektif ?? 0),
+                    fotoUrl: varian.foto_url ?? produk.foto_url ?? null,
+                    komponen: Array.isArray(varian.komponen)
+                        ? varian.komponen
+                        : (Array.isArray(produk.komponen) ? produk.komponen : []),
+                    deskripsi: varian.deskripsi ?? produk.deskripsi ?? null,
+                }));
+            }
 
             return sumber.map((varian) => ({
+                tipeItem: 'Satuan',
                 idBarang: varian.id_barang ?? produk.id_barang,
+                idPaket: null,
                 warna: varian.nilai_atribut_1 ?? produk.nilai_atribut_1 ?? null,
                 ukuran: varian.nilai_atribut_2 ?? produk.nilai_atribut_2 ?? null,
                 atribut3: varian.nilai_atribut_3 ?? produk.nilai_atribut_3 ?? null,
                 hargaJualSen: keSen(varian.harga_jual ?? produk.harga_jual),
                 stok: Number(varian.stok ?? produk.stok ?? 0),
+                fotoUrl: varian.foto_url ?? produk.foto_url ?? null,
+                komponen: [],
+                deskripsi: varian.deskripsi ?? produk.deskripsi ?? null,
             }));
         },
 
         get pilihanWarna() {
-            return [...new Set(this.varian.baris.map((baris) => baris.warna).filter(Boolean))];
+            const list = Array.isArray(this.varian.baris) ? this.varian.baris : [];
+
+            return [...new Set(list.map((baris) => baris.warna).filter(Boolean))];
         },
 
         get pilihanUkuran() {
-            return [...new Set(this.varian.baris.map((baris) => baris.ukuran).filter(Boolean))];
+            const list = Array.isArray(this.varian.baris) ? this.varian.baris : [];
+
+            return [...new Set(list.map((baris) => baris.ukuran).filter(Boolean))]
+                .sort((a, b) => urutanUkuran(a) - urutanUkuran(b));
         },
 
         get barisVarianTerpilih() {
-            return this.varian.baris.find((baris) => (
+            const list = Array.isArray(this.varian.baris) ? this.varian.baris : [];
+
+            return list.find((baris) => (
                 (baris.warna ?? null) === (this.varian.warna ?? null)
                 && (baris.ukuran ?? null) === (this.varian.ukuran ?? null)
                 && (baris.atribut3 ?? null) === (this.varian.atribut3 ?? null)
@@ -345,12 +451,36 @@ export function posCart(config = {}) {
                 Math.max(1, baris.stok),
             );
 
+            if (baris.tipeItem === 'Paket' || produk.jenis === 'Paket') {
+                this.tambahItem({
+                    tipeItem: 'Paket',
+                    idBarang: null,
+                    idPaket: baris.idPaket,
+                    nama: produk.nama_paket ?? baris.namaPaket,
+                    fotoUrl: baris.fotoUrl ?? produk.foto_url ?? null,
+                    hargaNormalSen: baris.hargaJualSen,
+                    jumlah,
+                    varian: (baris.warna || baris.ukuran)
+                        ? {
+                            warna: baris.warna,
+                            ukuran: baris.ukuran,
+                            atribut3: null,
+                        }
+                        : null,
+                    stokTersedia: baris.stok,
+                });
+
+                this.tutupVarian();
+
+                return;
+            }
+
             this.tambahItem({
                 tipeItem: 'Satuan',
                 idBarang: baris.idBarang,
                 idPaket: null,
                 nama: produk.nama_barang,
-                fotoUrl: produk.foto_url ?? null,
+                fotoUrl: baris.fotoUrl ?? produk.foto_url ?? null,
                 hargaNormalSen: baris.hargaJualSen,
                 jumlah,
                 varian: {
@@ -442,9 +572,12 @@ export function posCart(config = {}) {
         kosongkan() {
             this.items = [];
             this.pelanggan = { id: null, nama: '', noHp: '', alamat: '' };
-            this.jenisPembayaran = 'Lunas';
-            this.nominalDpSen = 0;
-            this.diskon = { mode: 'persen', nilai: 0 };
+            this.metodePengambilan = 'Diambil';
+            this.keranjangTerbuka = false;
+            this.nominalBayarSen = 0;
+            this.nominalBayarInput = '';
+            this.diskonInput = '';
+            this.diskon = { mode: 'rupiah', nilai: 0 };
             this.catatanBonus = '';
             this.preview = null;
             this.errorValidasi = {};
@@ -458,24 +591,16 @@ export function posCart(config = {}) {
             this.terapkanDiskon();
         },
 
-        setDiskonMode(mode) {
-            if (mode !== 'persen' && mode !== 'rupiah') {
-                return;
-            }
-
-            this.diskon.mode = mode;
-            this.diskon.nilai = 0;
-            this.terapkanDiskon();
-        },
-
         setDiskonNilai(nilai) {
-            this.diskon.nilai = Math.max(0, Number(nilai) || 0);
+            this.diskonInput = String(nilai ?? '');
+            this.diskon.mode = 'rupiah';
+            this.diskon.nilai = Math.floor(parseRupiahInput(nilai) / 100);
             this.terapkanDiskon();
         },
 
         /**
-         * Diskon global (% atau Rp) didistribusikan ke harga_deal per baris
-         * (DESIGN.md 9.x butir 2). Baris bonus selalu 0 dan harga_deal
+         * Diskon/nego nominal (Rp) didistribusikan ke harga_deal per baris
+         * (DECISIONS.md D-02). Baris bonus selalu 0 dan harga_deal
          * dibatasi 0..harga_normal. Server tetap menghitung ulang saat simpan.
          */
         terapkanDiskon() {
@@ -484,17 +609,6 @@ export function posCart(config = {}) {
             if (barisJual.length === 0) {
                 this.items.forEach((item) => {
                     item.hargaDealSen = item.isBonus ? 0 : item.hargaNormalSen;
-                });
-
-                return;
-            }
-
-            if (this.diskon.mode === 'persen') {
-                const basisPoin = Math.round(Math.min(100, Math.max(0, this.diskon.nilai)) * 100);
-
-                barisJual.forEach((item) => {
-                    const diskonUnit = bulatBagi(item.hargaNormalSen * basisPoin, 10000);
-                    item.hargaDealSen = Math.max(0, item.hargaNormalSen - diskonUnit);
                 });
 
                 return;
@@ -542,16 +656,28 @@ export function posCart(config = {}) {
             });
         },
 
-        setJenisPembayaran(jenis) {
-            this.jenisPembayaran = jenis === 'DP' ? 'DP' : 'Lunas';
-
-            if (this.jenisPembayaran === 'Lunas') {
-                this.nominalDpSen = 0;
-            }
+        setNominalBayarInput(teks) {
+            this.nominalBayarInput = String(teks ?? '');
+            this.nominalBayarSen = parseRupiahInput(teks);
         },
 
-        setNominalDpInput(teks) {
-            this.nominalDpSen = parseRupiahInput(teks);
+        setMetodePengambilan(nilai) {
+            this.metodePengambilan = nilai === 'Dikirim' ? 'Dikirim' : 'Diambil';
+        },
+
+        bukaKeranjang() {
+            this.keranjangTerbuka = true;
+        },
+
+        tutupKeranjang() {
+            this.keranjangTerbuka = false;
+        },
+
+        isiBayarPas() {
+            this.nominalBayarSen = this.totalAkhirSen;
+            this.nominalBayarInput = this.totalAkhirSen > 0
+                ? String(Math.round(this.totalAkhirSen / 100))
+                : '';
         },
 
         setPelanggan(field, nilai) {
@@ -566,15 +692,14 @@ export function posCart(config = {}) {
         // Payload & AJAX
         // ---------------------------------------------------------------
         payload() {
+            const jenis = this.jenisPembayaran === 'Lunas' ? 'Lunas' : 'DP';
+
             return {
                 idempotency_key: this.idempotencyKey,
                 id_pelanggan: this.pelanggan.id ?? null,
-                jenis_pembayaran: this.jenisPembayaran,
-                nominal_dibayar: senKeRupiah(
-                    this.jenisPembayaran === 'DP'
-                        ? this.nominalDpSen
-                        : this.totalAkhirSen,
-                ),
+                jenis_pembayaran: jenis,
+                nominal_dibayar: senKeRupiah(this.nominalDibayarEfektifSen),
+                status_barang: this.statusBarangAwal,
                 catatan_bonus: this.adaBonus ? this.catatanBonus.trim() : null,
                 items: this.items.map((item) => ({
                     tipe_item: item.tipeItem,
@@ -599,14 +724,8 @@ export function posCart(config = {}) {
                 error.catatan_bonus = 'Catatan bonus wajib diisi bila ada item bonus.';
             }
 
-            if (this.butuhPelanggan && !this.pelangganLengkap) {
-                error.id_pelanggan = 'Pembayaran DP wajib mengisi nama dan No. HP pelanggan.';
-            }
-
-            if (this.jenisPembayaran === 'DP') {
-                if (this.nominalDpSen <= 0 || this.nominalDpSen >= this.totalAkhirSen) {
-                    error.nominal_dibayar = 'Nominal DP harus lebih dari 0 dan kurang dari total akhir.';
-                }
+            if (!this.namaPelangganTerisi) {
+                error.id_pelanggan = 'Nama pelanggan wajib diisi.';
             }
 
             this.errorValidasi = error;
@@ -645,10 +764,10 @@ export function posCart(config = {}) {
             this.errorValidasi = {};
 
             try {
-                if (this.pelanggan.id === null && this.pelangganLengkap && this.urls.pelanggan) {
+                if (this.pelanggan.id === null && this.namaPelangganTerisi && this.urls.pelanggan) {
                     const pelangganResp = await kirimJson(this.urls.pelanggan, {
                         nama_pelanggan: this.pelanggan.nama.trim(),
-                        no_hp: this.pelanggan.noHp.trim(),
+                        no_hp: this.pelanggan.noHp.trim() || null,
                         alamat: this.pelanggan.alamat.trim() || null,
                     });
 
@@ -694,7 +813,10 @@ export function posCart(config = {}) {
         async muatKatalog() {
             this.memuatKatalog = true;
             try {
-                const params = new URLSearchParams({ jenis: this.jenis });
+                const params = new URLSearchParams({
+                    jenis: this.jenis,
+                    per_page: '500',
+                });
                 if (this.kategori !== '') params.set('kategori', this.kategori);
                 if (this.q.trim() !== '') params.set('q', this.q.trim());
 
@@ -710,7 +832,41 @@ export function posCart(config = {}) {
                 const raw = Array.isArray(json.data) ? json.data : [];
 
                 if (this.jenis === 'Paket') {
-                    this.produkList = raw;
+                    const grouped = new Map();
+                    for (const item of raw) {
+                        const parsed = uraiNamaPaket(item.nama_paket);
+                        const varianItem = {
+                            ...item,
+                            nama_paket_asli: item.nama_paket,
+                            motif: parsed.motif,
+                            ukuran: parsed.ukuran,
+                        };
+                        const key = parsed.baseName || `paket-${item.id_paket}`;
+                        if (!grouped.has(key)) {
+                            grouped.set(key, {
+                                ...item,
+                                jenis: 'Paket',
+                                nama_paket: parsed.baseName,
+                                habis: Number(item.stok_efektif ?? 0) <= 0,
+                                varian: [varianItem],
+                            });
+                        } else {
+                            const entry = grouped.get(key);
+                            entry.varian.push(varianItem);
+                        }
+                    }
+
+                    for (const entry of grouped.values()) {
+                        entry.varian.sort((a, b) => {
+                            const cmpMotif = String(a.motif ?? '').localeCompare(String(b.motif ?? ''), 'id');
+                            if (cmpMotif !== 0) return cmpMotif;
+
+                            return urutanUkuran(a.ukuran) - urutanUkuran(b.ukuran);
+                        });
+                        entry.habis = entry.varian.every((v) => Number(v.stok_efektif ?? 0) <= 0);
+                    }
+
+                    this.produkList = Array.from(grouped.values());
                 } else {
                     const grouped = new Map();
                     for (const item of raw) {
@@ -718,6 +874,7 @@ export function posCart(config = {}) {
                         if (!grouped.has(key)) {
                             grouped.set(key, {
                                 ...item,
+                                jenis: 'Satuan',
                                 habis: Number(item.stok ?? 0) <= 0,
                                 varian: [item],
                             });
@@ -746,17 +903,13 @@ export function posCart(config = {}) {
         },
 
         pilihKartu(produk) {
-            if (this.jenis === 'Paket') {
-                this.tambahPaket(produk);
-                return;
-            }
             this.bukaVarian(produk);
         },
 
         rentangHarga(produk) {
             if (!produk) return '';
             const daftar = Array.isArray(produk.varian) && produk.varian.length > 0 ? produk.varian : [produk];
-            const harga = daftar.map((v) => Number(v.harga_jual ?? 0));
+            const harga = daftar.map((v) => Number(v.harga_paket ?? v.harga_jual ?? 0));
             const min = Math.min(...harga);
             const max = Math.max(...harga);
             const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');

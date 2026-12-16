@@ -70,7 +70,104 @@
         </form>
 
         <div class="surface overflow-hidden">
-            <div class="overflow-x-auto">
+            {{-- Daftar Kartu Khusus Mobile (< 768px) --}}
+            <div class="divide-y divide-[var(--color-border-subtle)] md:hidden">
+                @forelse ($barangList as $item)
+                    @php
+                        $isHabis = $item->stok === 0;
+                        $isMenipis = $item->stok > 0 && $item->stok <= $item->stok_minimum;
+                        $fotoUrl = is_string($item->foto_produk) && $item->foto_produk !== ''
+                            ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->foto_produk)
+                            : null;
+                        $labels = $item->kategori?->labelAtributAktif() ?? [];
+                    @endphp
+                    <div class="space-y-3 p-4 {{ $isHabis ? 'bg-[var(--color-danger-row)]' : '' }}">
+                        <div class="flex items-start gap-3">
+                            <div class="flex h-14 w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">
+                                @if ($fotoUrl)
+                                    <img src="{{ $fotoUrl }}" alt="{{ $item->nama_barang }}" class="h-full w-full object-cover" loading="lazy">
+                                @else
+                                    <x-lucide-box class="ui-icon size-5 text-[var(--color-ink-muted)]" stroke-width="1.6" />
+                                @endif
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-start justify-between gap-1.5">
+                                    <div class="text-sm font-bold text-[var(--color-ink-primary)] break-words">
+                                        {{ $item->nama_barang }}
+                                    </div>
+                                    @if ($isHabis)
+                                        <x-badge-status status="Habis">0 · Habis</x-badge-status>
+                                    @elseif ($isMenipis)
+                                        <x-badge-status status="Menipis">{{ $item->stok }} (Min {{ $item->stok_minimum }})</x-badge-status>
+                                    @else
+                                        <span class="tabular rounded-full border border-[var(--color-border-subtle)] bg-white px-2 py-0.5 text-[11px] font-semibold text-[var(--color-ink-primary)]">
+                                            Stok: {{ $item->stok }}
+                                        </span>
+                                    @endif
+                                </div>
+                                <div class="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+                                    {{ $item->kategori?->nama_kategori ?? '—' }}@if ($item->tipe_barang) · {{ $item->tipe_barang }}@endif
+                                </div>
+                                @if (count($labels) > 0)
+                                    <div class="mt-1.5 flex flex-wrap gap-1">
+                                        @foreach ($labels as $slot => $label)
+                                            @php $val = $item->{"nilai_atribut_{$slot}"}; @endphp
+                                            @if ($val)
+                                                <span class="inline-flex items-center rounded-[6px] border border-[var(--color-border-subtle)] bg-white px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-ink-secondary)]">
+                                                    {{ $label }}: {{ $val }}
+                                                </span>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 rounded-[12px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-2.5 text-xs">
+                            <div>
+                                <div class="text-[11px] text-[var(--color-ink-secondary)]">Harga Modal</div>
+                                <div class="tabular font-semibold text-[var(--color-ink-secondary)]">
+                                    {{ \App\Support\Money::formatRupiah((string) $item->harga_modal) }}
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="text-[11px] text-[var(--color-ink-secondary)]">Harga Jual</div>
+                                <div class="tabular font-bold text-[var(--color-ink-primary)]">
+                                    {{ \App\Support\Money::formatRupiah((string) $item->harga_jual) }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <a
+                                href="{{ route('owner.barang.edit', $item) }}"
+                                class="motion-press inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-3 text-xs font-semibold text-[var(--color-ink-primary)] transition-colors hover:bg-[var(--color-surface-subtle)] active:scale-[0.97]"
+                            >
+                                <x-lucide-square-pen class="ui-icon size-3.5" stroke-width="1.9" />
+                                Ubah
+                            </a>
+
+                            <form method="POST" action="{{ route('owner.barang.destroy', $item) }}" class="flex">
+                                @csrf
+                                @method('DELETE')
+                                <button
+                                    type="submit"
+                                    class="motion-press inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-[10px] bg-[var(--color-danger-bg)] px-3 text-xs font-semibold text-[var(--color-danger-text)] transition-colors hover:bg-[var(--color-danger-border)]/50 active:scale-[0.97]"
+                                >
+                                    <x-lucide-trash-2 class="ui-icon size-3.5" stroke-width="1.8" />
+                                    Hapus
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @empty
+                    <div class="px-4 py-8 text-center text-sm text-[var(--color-ink-muted)]">
+                        Belum ada data barang yang sesuai filter.
+                    </div>
+                @endforelse
+            </div>
+
+            <div class="hidden overflow-x-auto md:block">
                 <table class="w-full border-collapse text-left text-sm">
                     <thead>
                         <tr class="border-b border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] text-xs font-semibold text-[var(--color-ink-secondary)]">

@@ -18,7 +18,7 @@
             }
         }"
         x-show="state !== 'closed'"
-        class="toast-stack pointer-events-none w-[calc(100vw-2rem)] sm:w-auto"
+        class="toast-stack pointer-events-none sm:w-auto"
         role="status"
         aria-live="polite"
     >

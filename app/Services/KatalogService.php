@@ -28,6 +28,9 @@ class KatalogService
     public function cari(array $filter, User $user): array
     {
         $jenis = ($filter['jenis'] ?? 'Satuan') === 'Paket' ? 'Paket' : 'Satuan';
+        $perPage = isset($filter['per_page']) && is_numeric($filter['per_page'])
+            ? max(1, min(500, (int) $filter['per_page']))
+            : self::PER_PAGE;
         $q = trim((string) ($filter['q'] ?? ''));
         $idKategori = isset($filter['kategori']) && is_numeric($filter['kategori'])
             ? (int) $filter['kategori']
@@ -47,7 +50,7 @@ class KatalogService
                 })
                 ->orderByDesc('status_aktif')
                 ->orderBy('nama_paket')
-                ->paginate(self::PER_PAGE);
+                ->paginate($perPage);
 
             return [
                 'jenis' => 'Paket',
@@ -86,7 +89,7 @@ class KatalogService
         $paginator = $query
             ->orderByRaw('CASE WHEN stok > 0 THEN 0 ELSE 1 END ASC')
             ->orderBy('nama_barang')
-            ->paginate(self::PER_PAGE);
+            ->paginate($perPage);
 
         return [
             'jenis' => 'Satuan',

@@ -17,10 +17,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             UserSeeder::class,
             KategoriSeeder::class,
+            AglinProdukSeeder::class,
+            AglinPaketBundlingSeeder::class,
         ]);
-
-        if (app()->environment('local')) {
-            $this->call(DemoSeeder::class);
-        }
     }
 }

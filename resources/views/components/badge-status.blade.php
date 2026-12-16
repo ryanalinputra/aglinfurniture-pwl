@@ -7,10 +7,10 @@
     $rawStatus = $status instanceof \BackedEnum ? $status->value : (string) $status;
 
     $resolvedVariant = $variant ?? match ($rawStatus) {
-        'Lunas', 'Selesai', 'Aktif', 'Sudah Diambil', 'Cash', 'Transfer' => 'success',
-        'Belum Lunas', 'Menipis', 'Tempo', 'Belum Diambil' => 'warning',
+        'Lunas', 'Selesai', 'Aktif', 'Sudah Diambil', 'Sudah Dikirim', 'Cash', 'Transfer' => 'success',
+        'Belum Lunas', 'Menipis', 'Tempo', 'Belum Diambil', 'Belum Dikirim', 'Bayar Nanti' => 'warning',
         'Dibatalkan', 'Habis', 'Nonaktif', 'Rusak', 'Hilang' => 'danger',
-        'Dikirim', 'Bonus', 'Kasir', 'Display', 'Retur Supplier' => 'info',
+        'Dikirim', 'Sedang Dikirim', 'Diproses', 'Bonus', 'Kasir', 'Display', 'Retur Supplier' => 'info',
         'Owner' => 'primary',
         default => 'neutral',
     };
@@ -26,7 +26,7 @@
 @endphp
 
 <span {{ $attributes->merge([
-    'class' => "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight {$classes}",
+    'class' => "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight sm:px-2.5 sm:text-xs {$classes}",
 ]) }}>
     {{ trim((string) $slot) !== '' ? $slot : $rawStatus }}
 </span>

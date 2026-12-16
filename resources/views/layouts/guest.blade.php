@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Masuk' }} — {{ config('app.name', 'AGLIN Furniture POS') }}</title>
     {{ \Illuminate\Support\Facades\Vite::fonts() }}
@@ -11,8 +11,8 @@
 <body class="min-h-screen bg-[var(--color-shell-mist)] text-[var(--color-ink-primary)] antialiased">
     @include('layouts.partials.flash')
 
-    <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-12 sm:px-6">
-        <div class="absolute top-[18px] left-5 flex items-center gap-3 sm:top-7 sm:left-8">
+    <div class="relative flex min-h-screen flex-col items-center justify-center px-4 py-6 sm:px-6 sm:py-12">
+        <div class="mb-6 flex items-center gap-3 self-start sm:absolute sm:top-7 sm:left-8 sm:mb-0">
             <div class="flex h-10 w-10 items-center justify-center rounded-[13px] border border-transparent bg-white shadow-[var(--shadow-border)]">
                 <x-aglin-mark size="h-6 w-6" />
             </div>

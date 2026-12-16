@@ -120,6 +120,13 @@ class PenjualanService
 
             $noFaktur = $this->penomoranService->nomorFaktur();
 
+            $statusBarangInput = $data['status_barang'] ?? null;
+            $statusBarang = $statusBarangInput instanceof StatusBarang
+                ? $statusBarangInput
+                : (is_string($statusBarangInput) && trim($statusBarangInput) !== ''
+                    ? StatusBarang::from(trim($statusBarangInput))
+                    : StatusBarang::BelumDiambil);
+
             $trx = new TransaksiPenjualan([
                 'id_user' => $kasir->id_user,
                 'id_pelanggan' => $idPelanggan,
@@ -128,7 +135,7 @@ class PenjualanService
                 'jenis_pembayaran' => $pembayaran->jenisPembayaran,
                 'nominal_dibayar' => $pembayaran->nominalDibayar,
                 'status_pembayaran' => $pembayaran->statusPembayaran,
-                'status_barang' => StatusBarang::BelumDiambil,
+                'status_barang' => $statusBarang,
                 'status_transaksi' => StatusTransaksi::Selesai,
                 'catatan_bonus' => $hasil->adaBonus ? $catatanBonus : null,
             ]);
@@ -171,6 +178,7 @@ class PenjualanService
                     'id_transaksi' => $trx->id_transaksi,
                     'jenis_pembayaran' => $pembayaran->jenisPembayaran->value,
                     'status_pembayaran' => $pembayaran->statusPembayaran->value,
+                    'status_barang' => $statusBarang->value,
                     'total_akhir' => $hasil->totalAkhir,
                     'nominal_dibayar' => $pembayaran->nominalDibayar,
                     'sisa_piutang' => $pembayaran->sisaPiutang,

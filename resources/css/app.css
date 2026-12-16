@@ -100,6 +100,12 @@
     caret-color: var(--color-aglin-navy);
   }
 
+  @media (max-width: 640px) {
+    body {
+      font-size: 0.875rem;
+    }
+  }
+
   ::selection {
     background-color: var(--color-aglin-navy-soft);
     color: var(--color-aglin-navy);
@@ -158,15 +164,35 @@
     border-radius: var(--radius-panel);
   }
 
+  @media (max-width: 640px) {
+    .workspace-card {
+      border-radius: 20px;
+    }
+  }
+
   .surface,
   .kpi-cell {
     border-radius: var(--radius-md);
   }
 
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
   .workspace-scroll-body,
   .phone-cart-scroll,
-  .modal-dialog {
+  .modal-dialog,
+  .pos-mobile-sheet {
     overscroll-behavior: contain;
+  }
+
+  .pos-mobile-sheet {
+    transition: transform 300ms var(--ease-drawer);
   }
 
   /* Fix #1: AGLIN Navy focus ring on inputs (replaces legacy green alpha) */
@@ -228,10 +254,20 @@
   /* Interruptible CSS toast transitions (no @keyframes) */
   .toast-stack {
     position: fixed;
-    top: 76px;
-    right: 22px;
+    top: 72px;
+    left: 16px;
+    right: 16px;
     z-index: 60;
-    max-width: 380px;
+    max-width: none;
+  }
+
+  @media (min-width: 640px) {
+    .toast-stack {
+      top: 76px;
+      left: auto;
+      right: 22px;
+      max-width: 380px;
+    }
   }
 
   .toast {
@@ -280,6 +316,44 @@
   font-variant-numeric: tabular-nums;
 }
 
+@media (hover: none) {
+  .motion-lift:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .input,
+  .select,
+  .phone-input {
+    min-height: 40px;
+    font-size: 0.875rem;
+  }
+
+  .textarea {
+    font-size: 0.875rem;
+  }
+
+  .surface table th,
+  .surface table td {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+/* Mencegah auto-zoom Safari iOS saat input mendapat fokus di perangkat sentuh iOS */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 640px) {
+    .input,
+    .select,
+    .textarea,
+    .phone-input {
+      font-size: 16px;
+      min-height: 44px;
+    }
+  }
+}
+
 /* Fix #6: Complete reduced-motion coverage without orphan selectors */
 @media (prefers-reduced-motion: reduce) {
   .motion-press:active,
@@ -304,7 +378,8 @@
     transform: none !important;
   }
 
-  .nav-drawer {
+  .nav-drawer,
+  .pos-mobile-sheet {
     transition-duration: 1ms !important;
   }
 

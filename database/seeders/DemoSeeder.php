@@ -45,9 +45,33 @@ class DemoSeeder extends Seeder
             $this->call(KategoriSeeder::class);
         }
 
-        $katKasur = Kategori::query()->where('nama_kategori', 'Kasur & Springbed')->firstOrFail();
-        $katSofa = Kategori::query()->where('nama_kategori', 'Sofa & Kursi')->firstOrFail();
-        $katLemari = Kategori::query()->where('nama_kategori', 'Lemari & Meja')->firstOrFail();
+        $katKasur = Kategori::query()->updateOrCreate(
+            ['nama_kategori' => 'Kasur & Springbed'],
+            [
+                'label_atribut_1' => 'Warna / Motif',
+                'label_atribut_2' => 'Ukuran',
+                'label_atribut_3' => 'Ketebalan / Jenis',
+                'keterangan' => 'Kasur busa, kasur lipat, matras pegas, dan springbed boxy.',
+            ]
+        );
+        $katSofa = Kategori::query()->updateOrCreate(
+            ['nama_kategori' => 'Sofa & Kursi'],
+            [
+                'label_atribut_1' => 'Warna / Motif',
+                'label_atribut_2' => 'Kapasitas',
+                'label_atribut_3' => 'Bahan',
+                'keterangan' => 'Sofa ruang tamu, sofa bed, dan kursi aksen.',
+            ]
+        );
+        $katLemari = Kategori::query()->updateOrCreate(
+            ['nama_kategori' => 'Lemari & Meja'],
+            [
+                'label_atribut_1' => 'Warna / Finishing',
+                'label_atribut_2' => 'Dimensi',
+                'label_atribut_3' => null,
+                'keterangan' => 'Lemari pakaian, meja makan, nakas, dan rak pajang.',
+            ]
+        );
 
         // 1. Akun Kasir aktif & nonaktif untuk uji login dan RBAC/active_user
         $kasirAktif = $this->upsertUser('kasir1', 'Rina Kusuma', '0812-7701-2001', true);

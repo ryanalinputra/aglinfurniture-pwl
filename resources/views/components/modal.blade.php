@@ -19,7 +19,7 @@
     x-on:keydown.escape.window="open = false"
     x-show="open"
     x-cloak
-    class="fixed inset-0 z-50 flex items-center justify-center p-4"
+    class="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
     role="dialog"
     aria-modal="true"
 >
@@ -43,17 +43,17 @@
         x-transition:leave="transition-[transform,opacity] duration-150 ease-[var(--ease-ui-out)]"
         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
         x-transition:leave-end="opacity-0 scale-[0.97] translate-y-1"
-        class="motion-panel modal-dialog relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-[24px] border border-[var(--color-border-subtle)] bg-white {{ $resolvedMaxWidth }}"
+        class="motion-panel modal-dialog relative z-10 max-h-[92dvh] w-full overflow-y-auto rounded-t-[24px] rounded-b-none border border-[var(--color-border-subtle)] bg-white sm:max-h-[90vh] sm:rounded-[24px] {{ $resolvedMaxWidth }}"
     >
         @if ($title !== '')
-            <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-6 py-4">
+            <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3.5 sm:px-6 sm:py-4">
                 <h3 class="text-[1.0625rem] leading-[1.25] font-bold tracking-[-0.01em] text-[var(--color-ink-primary)]">
                     {{ $title }}
                 </h3>
                 <button
                     type="button"
                     x-on:click="open = false"
-                    class="motion-press inline-flex h-8 w-8 items-center justify-center rounded-[10px] text-[var(--color-ink-muted)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink-primary)] active:scale-[0.97]"
+                    class="motion-press inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--color-ink-muted)] transition-colors duration-150 hover:bg-[var(--color-surface-subtle)] hover:text-[var(--color-ink-primary)] active:scale-[0.97] sm:h-8 sm:w-8"
                     aria-label="Tutup dialog"
                 >
                     <x-lucide-x class="ui-icon size-4" stroke-width="2" />
@@ -61,7 +61,7 @@
             </div>
         @endif
 
-        <div class="p-6">
+        <div class="p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
             {{ $slot }}
         </div>
     </div>

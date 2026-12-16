@@ -20,7 +20,7 @@ class PembayaranTidakValidException extends DomainException
     {
         return new self(
             "Nominal DP Rp {$nominalDibayar} tidak valid. "
-            ."Nominal harus lebih dari Rp 0,00 dan kurang dari total akhir Rp {$totalAkhir}."
+            ."Nominal harus antara Rp 0,00 sampai kurang dari total akhir Rp {$totalAkhir}."
         );
     }
 

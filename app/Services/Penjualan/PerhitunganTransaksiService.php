@@ -122,7 +122,7 @@ class PerhitunganTransaksiService
      * Menetapkan nominal dibayar, sisa piutang, dan status pembayaran (A.4.6).
      *
      * - Lunas: nominal dipaksa sama dengan total akhir dan sisa piutang 0.
-     * - DP: wajib pelanggan dan 0 < nominal < total akhir.
+     * - DP / Bayar Nanti: wajib pelanggan dan 0 <= nominal < total akhir.
      * - Total akhir 0 (seluruhnya bonus): otomatis Lunas dengan nominal 0.
      */
     public function tentukanPembayaran(
@@ -165,13 +165,17 @@ class PerhitunganTransaksiService
             throw PembayaranTidakValidException::dpTanpaPelanggan();
         }
 
-        try {
-            $nominal = $this->normalisasiUang($nominalDibayar, 'nominal DP');
-        } catch (InvalidArgumentException) {
-            throw PembayaranTidakValidException::nominalDpTidakValid('0.00', $total);
+        if ($nominalDibayar === null || $nominalDibayar === '') {
+            $nominal = '0.00';
+        } else {
+            try {
+                $nominal = $this->normalisasiUang($nominalDibayar, 'nominal DP');
+            } catch (InvalidArgumentException) {
+                throw PembayaranTidakValidException::nominalDpTidakValid('0.00', $total);
+            }
         }
 
-        if (Money::compare($nominal, '0') <= 0 || Money::compare($nominal, $total) >= 0) {
+        if (Money::compare($nominal, '0') < 0 || Money::compare($nominal, $total) >= 0) {
             throw PembayaranTidakValidException::nominalDpTidakValid($nominal, $total);
         }
 

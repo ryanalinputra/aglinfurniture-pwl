@@ -57,7 +57,7 @@ class TransaksiController extends Controller
             'isOwner' => (bool) $request->user()?->isOwner(),
             'statusPembayaranList' => StatusPembayaran::cases(),
             'statusTransaksiList' => StatusTransaksi::cases(),
-            'statusBarangList' => StatusBarang::cases(),
+            'statusBarangList' => StatusBarang::opsiUi(),
             'filter' => [
                 'q' => $q,
                 'status_pembayaran' => $statusPembayaran,
@@ -86,10 +86,16 @@ class TransaksiController extends Controller
             ->orderBy('created_at')
             ->get();
 
+        $statusBarangList = StatusBarang::opsiUi();
+
+        if ($transaksi->status_barang === StatusBarang::Dikirim) {
+            $statusBarangList[] = StatusBarang::Dikirim;
+        }
+
         return view('transaksi.show', [
             'transaksi' => $transaksi,
             'isOwner' => (bool) $request->user()?->isOwner(),
-            'statusBarangList' => StatusBarang::cases(),
+            'statusBarangList' => $statusBarangList,
             'riwayatPelunasan' => $riwayatPelunasan,
         ]);
     }

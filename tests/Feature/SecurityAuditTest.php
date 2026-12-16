@@ -59,7 +59,6 @@ class SecurityAuditTest extends TestCase
         $files = [
             resource_path('js/alpine/katalogFilter.js'),
             resource_path('js/alpine/posCart.js'),
-            resource_path('views/kasir/pos/index.blade.php'),
         ];
 
         foreach ($files as $path) {
@@ -74,6 +73,20 @@ class SecurityAuditTest extends TestCase
                 $content,
                 "Pemanggilan fetch() pada {$path} wajib mengirim header X-CSRF-TOKEN."
             );
+        }
+
+        /** @var SplFileInfo $file */
+        foreach (File::allFiles(resource_path('views')) as $file) {
+            $path = $file->getRealPath();
+            $content = File::get($path);
+
+            if (str_contains($content, 'fetch(')) {
+                $this->assertStringContainsString(
+                    'X-CSRF-TOKEN',
+                    $content,
+                    "Pemanggilan fetch() pada {$path} wajib mengirim header X-CSRF-TOKEN."
+                );
+            }
         }
     }
 
