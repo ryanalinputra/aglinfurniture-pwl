@@ -46,3 +46,4 @@ Thumbs.db
 # Markdown documentation, docs folder & README
 /docs/
 *.md
+/*.pdf
