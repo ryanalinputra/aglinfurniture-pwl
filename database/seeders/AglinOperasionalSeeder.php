@@ -18,8 +18,9 @@ use App\Services\Master\BarangService;
 use App\Services\Master\PelangganService;
 use App\Services\Master\SupplierService;
 use Illuminate\Database\Seeder;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 class AglinOperasionalSeeder extends Seeder
@@ -217,12 +218,23 @@ class AglinOperasionalSeeder extends Seeder
                 ->first();
 
             if ($existing !== null) {
+                $deterministicFoto = $this->salinFotoDeterministik($spec['foto_source']);
+                if ($existing->foto_produk !== $deterministicFoto) {
+                    $oldFoto = $existing->foto_produk;
+                    $existing->foto_produk = $deterministicFoto;
+                    $existing->save();
+
+                    if (is_string($oldFoto) && $oldFoto !== '' && ! str_starts_with($oldFoto, 'produk/aglin-')) {
+                        Storage::disk('public')->delete($oldFoto);
+                    }
+                }
+
                 $newBarangIds[] = (int) $existing->id_barang;
 
                 continue;
             }
 
-            $created = $this->createBarangWithPhoto($barangService, $owner, [
+            $created = $barangService->create($owner, [
                 'id_kategori' => $kat->id_kategori,
                 'nama_barang' => $spec['nama_barang'],
                 'tipe_barang' => $spec['tipe_barang'],
@@ -234,7 +246,10 @@ class AglinOperasionalSeeder extends Seeder
                 'stok' => 0,
                 'stok_minimum' => $spec['stok_minimum'],
                 'deskripsi' => $spec['deskripsi'],
-            ], $spec['foto_source']);
+            ]);
+
+            $created->foto_produk = $this->salinFotoDeterministik($spec['foto_source']);
+            $created->save();
 
             $newBarangIds[] = (int) $created->id_barang;
         }
@@ -261,36 +276,28 @@ class AglinOperasionalSeeder extends Seeder
         $this->seedPelangganKediri($owner, $pelangganService);
     }
 
-    /**
-     * @param  array<string, mixed>  $payload
-     */
-    private function createBarangWithPhoto(
-        BarangService $barangService,
-        User $owner,
-        array $payload,
-        string $sourceFilename,
-    ): Barang {
-        $sourcePath = database_path('seeders/assets/produk/'.$sourceFilename);
+    private function salinFotoDeterministik(string $sourceFilename): string
+    {
+        $sourceDir = database_path('seeders/assets/produk');
+        $targetPath = 'produk/aglin-'.Str::slug(pathinfo($sourceFilename, PATHINFO_FILENAME)).'.png';
+
+        if (! is_dir($sourceDir)) {
+            return $targetPath;
+        }
+
+        $sourcePath = $sourceDir.DIRECTORY_SEPARATOR.$sourceFilename;
         if (! is_file($sourcePath)) {
             throw new RuntimeException("Foto produk sumber tidak ditemukan: {$sourcePath}");
         }
 
-        $tmpFile = tempnam(sys_get_temp_dir(), 'aglin_prod_');
-        if ($tmpFile === false) {
-            throw new RuntimeException('Gagal membuat berkas sementara untuk unggah foto produk.');
+        $disk = Storage::disk('public');
+        $sourceSize = filesize($sourcePath);
+
+        if (! $disk->exists($targetPath) || ($sourceSize !== false && $disk->size($targetPath) !== $sourceSize)) {
+            $disk->put($targetPath, (string) file_get_contents($sourcePath));
         }
 
-        $tmpPng = $tmpFile.'.png';
-        @unlink($tmpFile);
-        copy($sourcePath, $tmpPng);
-
-        try {
-            $uploaded = new UploadedFile($tmpPng, $sourceFilename, 'image/png', null, true);
-
-            return $barangService->create($owner, $payload, $uploaded);
-        } finally {
-            @unlink($tmpPng);
-        }
+        return $targetPath;
     }
 
     /**

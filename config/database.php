@@ -3,6 +3,53 @@
 use Illuminate\Support\Str;
 use Pdo\Mysql;
 
+$resolveMysqlSslOptions = static function (): array {
+    if (! extension_loaded('pdo_mysql')) {
+        return [];
+    }
+
+    $dbHost = strtolower((string) env('DB_HOST', ''));
+    $customCa = env('MYSQL_ATTR_SSL_CA');
+    $requiresSsl = filter_var(env('DB_SSL', false), FILTER_VALIDATE_BOOLEAN)
+        || str_contains($dbHost, 'tidbcloud.com')
+        || (is_string($customCa) && trim($customCa) !== '');
+
+    if (! $requiresSsl) {
+        return [];
+    }
+
+    $candidates = array_filter([
+        is_string($customCa) ? trim($customCa) : null,
+        '/etc/ssl/certs/ca-certificates.crt',
+        '/etc/pki/tls/certs/ca-bundle.crt',
+        '/etc/ssl/cert.pem',
+        ini_get('openssl.cafile') ?: null,
+        ini_get('curl.cainfo') ?: null,
+        openssl_get_cert_locations()['default_cert_file'] ?? null,
+        base_path('database/certs/tidb-ca.pem'),
+    ]);
+
+    $resolvedCa = null;
+    foreach ($candidates as $path) {
+        if (is_string($path) && $path !== '' && is_file($path)) {
+            $resolvedCa = $path;
+            break;
+        }
+    }
+
+    $options = [];
+    if ($resolvedCa !== null) {
+        $options[Mysql::ATTR_SSL_CA] = $resolvedCa;
+    }
+
+    $options[Mysql::ATTR_SSL_VERIFY_SERVER_CERT] = filter_var(
+        env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', true),
+        FILTER_VALIDATE_BOOLEAN,
+    );
+
+    return $options;
+};
+
 return [
 
     /*
@@ -59,9 +106,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => 'InnoDB',
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $resolveMysqlSslOptions(),
         ],
 
         'mariadb' => [
@@ -79,9 +124,7 @@ return [
             'prefix_indexes' => true,
             'strict' => true,
             'engine' => 'InnoDB',
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
-            ]) : [],
+            'options' => $resolveMysqlSslOptions(),
         ],
 
         'pgsql' => [
