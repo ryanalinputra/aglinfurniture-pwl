@@ -30,10 +30,13 @@ class AppServiceProvider extends ServiceProvider
         Blade::component('layouts.app', 'layouts.app');
         Blade::component('layouts.guest', 'layouts.guest');
 
-        RateLimiter::for('login', function (Request $request): Limit {
+        RateLimiter::for('login', function (Request $request): array {
             $username = Str::lower(trim((string) $request->input('username', '')));
 
-            return Limit::perMinute(5)->by($username.'|'.$request->ip());
+            return [
+                Limit::perMinute(5)->by($username.'|'.$request->ip()),
+                Limit::perMinute(30)->by('ip|'.$request->ip()),
+            ];
         });
 
         View::composer(['layouts.partials.navbar', 'layouts.partials.sidebar'], function (IlluminateView $view): void {

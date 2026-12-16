@@ -265,7 +265,7 @@
                                     <div class="min-w-0 flex-1">
                                         <div class="text-[13px] leading-snug font-bold break-words text-[var(--color-ink-primary)] sm:text-xs" x-text="item.nama"></div>
                                         <div
-                                            x-show="item.varian && (item.varian.warna || item.varian.ukuran)"
+                                            x-show="item.varian && (item.varian.warna || item.varian.ukuran || item.varian.atribut3)"
                                             class="mt-0.5 text-xs text-[var(--color-ink-secondary)] sm:text-[11px]"
                                             x-text="[item.varian?.warna, item.varian?.ukuran, item.varian?.atribut3].filter(Boolean).join(' · ')"
                                         ></div>
@@ -533,12 +533,20 @@
                     Nama pelanggan wajib diisi sebelum menyimpan transaksi.
                 </div>
 
+                <div x-show="perluCatatanBonus" x-cloak class="text-[11px] font-medium text-[var(--color-warning-text)]">
+                    Catatan bonus wajib diisi sebelum menyimpan transaksi.
+                </div>
+
                 <div
-                    x-show="pesanError !== ''"
+                    x-show="pesanError !== '' || detailErrorValidasi.length > 0"
                     x-cloak
-                    class="rounded-[10px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-danger-text)]"
-                    x-text="pesanError"
-                ></div>
+                    class="space-y-1 rounded-[10px] border border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] px-3 py-2 text-xs font-semibold text-[var(--color-danger-text)]"
+                >
+                    <div x-show="pesanError !== ''" x-text="pesanError"></div>
+                    <template x-for="(errMsg, idx) in detailErrorValidasi" :key="idx">
+                        <div class="font-medium" x-text="errMsg"></div>
+                    </template>
+                </div>
 
                 <div
                     x-show="sukses !== null"
@@ -618,7 +626,7 @@
 
                 <div class="mt-4 space-y-3.5">
                     <div x-show="varian.baris && pilihanWarna.length > 0" class="picker-chip-group">
-                        <div class="mb-1.5 text-xs font-bold text-[var(--color-ink-secondary)]">Warna / Motif</div>
+                        <div class="mb-1.5 text-xs font-bold text-[var(--color-ink-secondary)]" x-text="varian.produk?.label_atribut_1 || 'Warna / Motif'"></div>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="warna in pilihanWarna" :key="warna">
                                 <button
@@ -635,7 +643,7 @@
                     </div>
 
                     <div x-show="varian.baris && pilihanUkuran.length > 0" class="picker-chip-group">
-                        <div class="mb-1.5 text-xs font-bold text-[var(--color-ink-secondary)]">Ukuran</div>
+                        <div class="mb-1.5 text-xs font-bold text-[var(--color-ink-secondary)]" x-text="varian.produk?.label_atribut_2 || 'Ukuran'"></div>
                         <div class="flex flex-wrap gap-2">
                             <template x-for="ukuran in pilihanUkuran" :key="ukuran">
                                 <button

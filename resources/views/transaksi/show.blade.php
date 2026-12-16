@@ -31,6 +31,7 @@
                 <a
                     href="{{ route('nota.show', $transaksi) }}"
                     target="_blank"
+                    rel="noopener noreferrer"
                     class="motion-press inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3.5 pl-3 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97] sm:h-9"
                 >
                     <x-lucide-printer class="ui-icon size-3.5" stroke-width="1.9" />
@@ -185,6 +186,8 @@
                 $opsiAlurPesanan = $transaksi->status_barang->isPengiriman()
                     ? \App\Enums\StatusBarang::untukPengiriman()
                     : \App\Enums\StatusBarang::untukPengambilan();
+                $sisaPiutangNormalized = Money::normalize((string) $transaksi->sisa_piutang);
+                $sisaPiutangInput = rtrim(rtrim($sisaPiutangNormalized, '0'), '.');
             @endphp
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <div class="surface p-4 space-y-3">
@@ -199,7 +202,9 @@
                         @csrf
                         @method('PATCH')
                         @foreach ($opsiAlurPesanan as $opsi)
-                            @php($aktif = $transaksi->status_barang === $opsi)
+                            @php
+                                $aktif = $transaksi->status_barang === $opsi;
+                            @endphp
                             <button
                                 type="submit"
                                 name="status_barang"
@@ -230,6 +235,9 @@
                             </button>
                         </form>
                     </details>
+                    @error('status_barang')
+                        <p class="text-xs font-semibold text-[var(--color-danger-text)]">{{ $message }}</p>
+                    @enderror
                 </div>
 
                 @if ($transaksi->bisaDilunasi())
@@ -250,10 +258,10 @@
                             <input
                                 type="number"
                                 name="nominal_bayar"
-                                step="1"
-                                min="1"
-                                max="{{ (int) $transaksi->sisa_piutang }}"
-                                value="{{ old('nominal_bayar', (int) $transaksi->sisa_piutang) }}"
+                                step="0.01"
+                                min="0.01"
+                                max="{{ $sisaPiutangNormalized }}"
+                                value="{{ old('nominal_bayar', $sisaPiutangInput) }}"
                                 required
                                 class="input tabular h-10 flex-1 px-3 text-xs font-semibold sm:h-9"
                             >
@@ -284,7 +292,9 @@
                         </thead>
                         <tbody class="divide-y divide-[var(--color-border-subtle)]">
                             @foreach ($riwayatPelunasan as $log)
-                                @php($dataLog = is_array($log->deskripsi) ? $log->deskripsi : [])
+                                @php
+                                    $dataLog = is_array($log->deskripsi) ? $log->deskripsi : [];
+                                @endphp
                                 <tr>
                                     <td class="tabular py-2 pr-4 text-[var(--color-ink-secondary)]">
                                         {{ $log->created_at?->format('d/m/Y H:i') }}
@@ -305,7 +315,10 @@
         @endif
 
         @if ($isOwner && $transaksi->bisaDibatalkan())
-            <form method="POST" action="{{ route('owner.transaksi.batalkan', $transaksi) }}" class="rounded-[16px] border border-[var(--color-danger-border)] bg-[var(--color-danger-row)] p-4 space-y-3">
+            @php
+                $confirmBatalMsg = "Yakin membatalkan faktur {$transaksi->no_faktur}? Tindakan ini tidak dapat dibatalkan.";
+            @endphp
+            <form method="POST" action="{{ route('owner.transaksi.batalkan', $transaksi) }}" data-confirm="{{ $confirmBatalMsg }}" x-data x-on:submit.prevent="if (confirm($el.dataset.confirm)) $el.submit()" class="rounded-[16px] border border-[var(--color-danger-border)] bg-[var(--color-danger-row)] p-4 space-y-3">
                 @csrf
                 <h3 class="text-sm font-bold text-[var(--color-danger-text)]">Pembatalan / Retur Faktur Penuh (Owner)</h3>
                 <p class="text-xs text-[var(--color-ink-secondary)]">
@@ -325,7 +338,6 @@
                 </div>
                 <button
                     type="submit"
-                    onclick="return confirm('Yakin membatalkan faktur {{ $transaksi->no_faktur }}? Tindakan ini tidak dapat dibatalkan.')"
                     class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-danger-text)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:opacity-90 active:scale-[0.97]"
                 >
                     Batalkan Faktur & Kembalikan Stok

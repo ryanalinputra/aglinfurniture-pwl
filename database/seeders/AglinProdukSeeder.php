@@ -46,16 +46,18 @@ class AglinProdukSeeder extends Seeder
             $this->call(KategoriSeeder::class);
         }
 
-        User::query()->updateOrCreate(
-            ['username' => (string) env('SEED_KASIR_USERNAME', 'kasir1')],
-            [
-                'nama_lengkap' => (string) env('SEED_KASIR_NAME', 'Rina Kusuma'),
-                'password' => Hash::make((string) env('SEED_KASIR_PASSWORD', 'kasir123')),
-                'no_hp' => (string) env('SEED_KASIR_PHONE', '0813-7740-2002'),
-                'role' => Role::Kasir,
-                'status_aktif' => true,
-            ]
-        );
+        if (app()->environment(['local', 'testing'])) {
+            User::query()->firstOrCreate(
+                ['username' => (string) config('seeding.kasir.username', 'kasir1')],
+                [
+                    'nama_lengkap' => (string) config('seeding.kasir.name', 'Rina Kusuma'),
+                    'password' => Hash::make((string) config('seeding.kasir.password', 'kasir123')),
+                    'no_hp' => (string) config('seeding.kasir.phone', '0813-7740-2002'),
+                    'role' => Role::Kasir,
+                    'status_aktif' => true,
+                ]
+            );
+        }
 
         $katKasur = Kategori::query()->where('nama_kategori', 'Kasur & Springbed')->firstOrFail();
         $katDivan = Kategori::query()->where('nama_kategori', 'Divan & Sandaran')->firstOrFail();
@@ -448,7 +450,17 @@ class AglinProdukSeeder extends Seeder
             $query->where('tipe_barang', $attributes['tipe_barang']);
         }
 
-        $barang = $query->first() ?? new Barang;
+        $existing = $query->first();
+
+        if ($existing !== null) {
+            unset($attributes['harga_modal'], $attributes['harga_jual']);
+            $existing->fill($attributes);
+            $existing->save();
+
+            return $existing;
+        }
+
+        $barang = new Barang;
         $barang->fill($attributes);
         $barang->stok = $stok;
         $barang->save();

@@ -34,12 +34,20 @@ class PelangganLookupController extends Controller
             $existing = Pelanggan::query()->where('no_hp', $noHp)->first();
 
             if ($existing !== null) {
+                if ($alamat !== null && $existing->alamat !== $alamat) {
+                    $existing->alamat = $alamat;
+                    $existing->save();
+                }
+
+                $nameMismatch = strcasecmp($existing->nama_pelanggan, $nama) !== 0;
+
                 return response()->json([
                     'id_pelanggan' => $existing->id_pelanggan,
                     'nama_pelanggan' => $existing->nama_pelanggan,
                     'no_hp' => $existing->no_hp,
                     'alamat' => $existing->alamat,
                     'created' => false,
+                    'existing_mismatch' => $nameMismatch,
                 ]);
             }
         }

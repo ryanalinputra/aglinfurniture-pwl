@@ -17,7 +17,7 @@ class LunasiHutangRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nominal' => ['required', 'numeric', 'gt:0'],
+            'nominal' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
             'keterangan' => ['nullable', 'string', 'max:255'],
         ];
     }
@@ -31,6 +31,8 @@ class LunasiHutangRequest extends FormRequest
             'nominal.required' => 'Nominal pelunasan wajib diisi.',
             'nominal.numeric' => 'Nominal pelunasan harus berupa angka.',
             'nominal.gt' => 'Nominal pelunasan harus lebih besar dari Rp 0.',
+            'nominal.max' => 'Nominal pelunasan terlalu besar.',
+            'nominal.decimal' => 'Nominal pelunasan maksimal 2 angka di belakang koma.',
         ];
     }
 }

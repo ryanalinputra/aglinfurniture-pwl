@@ -12,6 +12,7 @@ use App\Models\DetailBarangMasuk;
 use App\Models\User;
 use App\Services\ActivityLogService;
 use App\Support\Money;
+use App\Support\QueryFilter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +49,15 @@ class InventoriService
             foreach ($rawItems as $index => $item) {
                 $idBarang = (int) ($item['id_barang'] ?? 0);
                 $jumlahMasuk = (int) ($item['jumlah_masuk'] ?? 0);
-                $hargaBeli = Money::normalize((string) ($item['harga_beli_satuan'] ?? '0'));
+                $hargaBeliRaw = QueryFilter::normalizeDecimalString($item['harga_beli_satuan'] ?? '0');
+
+                if (preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $hargaBeliRaw) !== 1) {
+                    throw ValidationException::withMessages([
+                        "items.{$index}.harga_beli_satuan" => 'Format harga beli satuan tidak valid.',
+                    ]);
+                }
+
+                $hargaBeli = Money::normalize($hargaBeliRaw);
 
                 if ($idBarang <= 0) {
                     throw ValidationException::withMessages([
@@ -169,12 +178,19 @@ class InventoriService
     public function lunasiHutangSupplier(
         User $actor,
         BarangMasuk $barangMasuk,
-        int|string $nominal,
+        int|float|string $nominal,
         ?string $keterangan = null,
     ): BarangMasuk {
         $this->ensureOwner($actor);
 
-        $jumlahBayar = Money::normalize($nominal);
+        $nominalRaw = QueryFilter::normalizeDecimalString($nominal);
+        if (preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $nominalRaw) !== 1) {
+            throw ValidationException::withMessages([
+                'nominal' => 'Format nominal pelunasan tidak valid.',
+            ]);
+        }
+
+        $jumlahBayar = Money::normalize($nominalRaw);
         if (! Money::isPositive($jumlahBayar)) {
             throw ValidationException::withMessages([
                 'nominal' => 'Nominal pelunasan harus lebih besar dari Rp 0.',
@@ -325,7 +341,9 @@ class InventoriService
         return [
             'total' => (clone $baseQuery)->count(),
             'habis_count' => (clone $baseQuery)->where('stok', 0)->count(),
-            'items' => $baseQuery->with('kategori')->limit($limit)->get(),
+            'items' => $limit > 0
+                ? $baseQuery->with('kategori')->limit($limit)->get()
+                : new Collection,
         ];
     }
 
@@ -369,9 +387,17 @@ class InventoriService
             ]);
         }
 
-        $nominalDibayar = $nominalDibayarInput !== null && trim((string) $nominalDibayarInput) !== ''
-            ? Money::normalize((string) $nominalDibayarInput)
-            : '0.00';
+        if ($nominalDibayarInput !== null && trim((string) $nominalDibayarInput) !== '') {
+            $nominalRaw = QueryFilter::normalizeDecimalString($nominalDibayarInput);
+            if (preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $nominalRaw) !== 1) {
+                throw ValidationException::withMessages([
+                    'nominal_dibayar' => 'Format nominal dibayar awal tidak valid.',
+                ]);
+            }
+            $nominalDibayar = Money::normalize($nominalRaw);
+        } else {
+            $nominalDibayar = '0.00';
+        }
 
         if (Money::isNegative($nominalDibayar)) {
             throw ValidationException::withMessages([

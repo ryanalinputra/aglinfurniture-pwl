@@ -81,12 +81,12 @@ PHP;
         $targetStart = sprintf('%.6f', microtime(true) + 0.35);
 
         $process1 = new Process(
-            [PHP_BINARY, '-d', 'extension=bcmath', $scriptFile, $basePath, (string) $owner->id_user, (string) $barang->id_barang, $barrierFile, $targetStart],
+            $this->workerPhpCommand($scriptFile, [$basePath, (string) $owner->id_user, (string) $barang->id_barang, $barrierFile, $targetStart]),
             $basePath,
             $env,
         );
         $process2 = new Process(
-            [PHP_BINARY, '-d', 'extension=bcmath', $scriptFile, $basePath, (string) $owner->id_user, (string) $barang->id_barang, $barrierFile, $targetStart],
+            $this->workerPhpCommand($scriptFile, [$basePath, (string) $owner->id_user, (string) $barang->id_barang, $barrierFile, $targetStart]),
             $basePath,
             $env,
         );
@@ -200,12 +200,12 @@ PHP;
 
         // Proses 1 kirim [A, B], Proses 2 kirim urutan terbalik [B, A]
         $process1 = new Process(
-            [PHP_BINARY, '-d', 'extension=bcmath', $scriptFile, $basePath, (string) $barangA->id_barang, (string) $barangB->id_barang, $barrierFile, $targetStart],
+            $this->workerPhpCommand($scriptFile, [$basePath, (string) $barangA->id_barang, (string) $barangB->id_barang, $barrierFile, $targetStart]),
             $basePath,
             $env,
         );
         $process2 = new Process(
-            [PHP_BINARY, '-d', 'extension=bcmath', $scriptFile, $basePath, (string) $barangB->id_barang, (string) $barangA->id_barang, $barrierFile, $targetStart],
+            $this->workerPhpCommand($scriptFile, [$basePath, (string) $barangB->id_barang, (string) $barangA->id_barang, $barrierFile, $targetStart]),
             $basePath,
             $env,
         );
@@ -302,7 +302,7 @@ PHP;
         $processes = [];
         for ($i = 0; $i < $totalProses; $i++) {
             $processes[] = new Process(
-                [PHP_BINARY, '-d', 'extension=bcmath', $scriptFile, $basePath, (string) $kasir->id_user, (string) $barang->id_barang, $barrierFile, $targetStart],
+                $this->workerPhpCommand($scriptFile, [$basePath, (string) $kasir->id_user, (string) $barang->id_barang, $barrierFile, $targetStart]),
                 $basePath,
                 $env,
             );
@@ -367,6 +367,24 @@ PHP;
             DB::table('kategori')->where('id_kategori', $kategori->id_kategori)->delete();
             DB::table('users')->where('id_user', $kasir->id_user)->delete();
         }
+    }
+
+    /**
+     * @param  list<string>  $args
+     * @return list<string>
+     */
+    private function workerPhpCommand(string $scriptFile, array $args): array
+    {
+        $cmd = [PHP_BINARY];
+
+        if (! extension_loaded('bcmath')) {
+            $cmd[] = '-d';
+            $cmd[] = 'extension=bcmath';
+        }
+
+        $cmd[] = $scriptFile;
+
+        return array_merge($cmd, $args);
     }
 
     /**

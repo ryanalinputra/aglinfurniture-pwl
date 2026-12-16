@@ -142,12 +142,15 @@
                         </div>
                     </div>
 
+                    @php
+                        $sisaHutangInput = rtrim(rtrim(Money::normalize((string) $barangMasuk->sisa_hutang), '0'), '.');
+                    @endphp
                     <x-input-rupiah
                         name="nominal"
                         label="Nominal Pembayaran"
-                        :value="old('nominal', Money::roundHalfUp((string) $barangMasuk->sisa_hutang, 0))"
-                        min="1"
-                        step="100"
+                        :value="old('nominal', $sisaHutangInput)"
+                        min="0.01"
+                        step="0.01"
                         required
                         hint="Masukkan sebagian untuk cicilan atau penuh untuk melunasi."
                     />

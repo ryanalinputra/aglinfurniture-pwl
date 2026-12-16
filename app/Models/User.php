@@ -4,17 +4,13 @@ namespace App\Models;
 
 use App\Enums\Role;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory;
-
-    use Notifiable;
 
     protected $table = 'users';
 
@@ -71,17 +67,5 @@ class User extends Authenticatable
     public function isKasir(): bool
     {
         return $this->role === Role::Kasir;
-    }
-
-    public function scopeAktif(Builder $query): Builder
-    {
-        return $query->where('status_aktif', true);
-    }
-
-    public function scopeRole(Builder $query, Role|string $role): Builder
-    {
-        $value = $role instanceof Role ? $role->value : $role;
-
-        return $query->where('role', $value);
     }
 }

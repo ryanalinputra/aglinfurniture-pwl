@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\SupplierRequest;
 use App\Models\Supplier;
 use App\Services\Master\SupplierService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,14 +20,15 @@ class SupplierController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = QueryFilter::scalarString($request, 'q');
+        $like = QueryFilter::escapeLike($q);
 
         $supplierList = Supplier::query()
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nama_supplier', 'like', "%{$q}%")
-                        ->orWhere('kontak_person', 'like', "%{$q}%")
-                        ->orWhere('no_hp', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('nama_supplier', 'like', "%{$like}%")
+                        ->orWhere('kontak_person', 'like', "%{$like}%")
+                        ->orWhere('no_hp', 'like', "%{$like}%");
                 });
             })
             ->orderBy('nama_supplier')

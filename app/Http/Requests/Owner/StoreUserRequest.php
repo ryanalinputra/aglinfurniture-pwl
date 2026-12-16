@@ -5,6 +5,7 @@ namespace App\Http\Requests\Owner;
 use App\Enums\Role;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 class StoreUserRequest extends FormRequest
 {
@@ -21,7 +22,7 @@ class StoreUserRequest extends FormRequest
         return [
             'nama_lengkap' => ['required', 'string', 'max:100'],
             'username' => ['required', 'string', 'max:50', 'alpha_dash', Rule::unique('users', 'username')],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'max:72', Password::min(8)->letters()->numbers(), 'confirmed'],
             'no_hp' => ['nullable', 'string', 'max:20'],
             'role' => ['required', Rule::enum(Role::class)],
             'status_aktif' => ['sometimes', 'boolean'],
@@ -41,6 +42,9 @@ class StoreUserRequest extends FormRequest
             'username.unique' => 'Username sudah digunakan oleh pengguna lain.',
             'password.required' => 'Kata sandi wajib diisi.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
+            'password.max' => 'Kata sandi maksimal 72 karakter.',
+            'password.letters' => 'Kata sandi harus mengandung minimal satu huruf.',
+            'password.numbers' => 'Kata sandi harus mengandung minimal satu angka.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
             'role.required' => 'Peran pengguna wajib dipilih.',
             'role.enum' => 'Peran pengguna tidak valid.',

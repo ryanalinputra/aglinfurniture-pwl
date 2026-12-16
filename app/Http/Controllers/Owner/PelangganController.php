@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\PelangganRequest;
 use App\Models\Pelanggan;
 use App\Services\Master\PelangganService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,14 +20,15 @@ class PelangganController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = QueryFilter::scalarString($request, 'q');
+        $like = QueryFilter::escapeLike($q);
 
         $pelangganList = Pelanggan::query()
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nama_pelanggan', 'like', "%{$q}%")
-                        ->orWhere('no_hp', 'like', "%{$q}%")
-                        ->orWhere('alamat', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('nama_pelanggan', 'like', "%{$like}%")
+                        ->orWhere('no_hp', 'like', "%{$like}%")
+                        ->orWhere('alamat', 'like', "%{$like}%");
                 });
             })
             ->orderBy('nama_pelanggan')

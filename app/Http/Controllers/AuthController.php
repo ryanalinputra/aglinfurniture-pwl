@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use App\Services\Auth\AuthService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,7 +39,42 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route($this->authService->redirectRouteFor($user)));
+        $intended = $request->session()->pull('url.intended');
+        $fallback = route($this->authService->redirectRouteFor($user));
+
+        if (is_string($intended) && $this->isIntendedCompatibleForUser($intended, $user, $request)) {
+            return redirect()->to($intended);
+        }
+
+        return redirect()->to($fallback);
+    }
+
+    private function isIntendedCompatibleForUser(string $intended, User $user, Request $request): bool
+    {
+        $parsed = parse_url($intended);
+        if ($parsed === false) {
+            return false;
+        }
+
+        if (isset($parsed['host']) && strcasecmp($parsed['host'], $request->getHost()) !== 0) {
+            return false;
+        }
+
+        $path = '/'.ltrim((string) ($parsed['path'] ?? '/'), '/');
+
+        if ($path === '/logout' || str_starts_with($path, '/login')) {
+            return false;
+        }
+
+        if (str_starts_with($path, '/owner') && ! $user->isOwner()) {
+            return false;
+        }
+
+        if (str_starts_with($path, '/kasir') && ! $user->isKasir()) {
+            return false;
+        }
+
+        return true;
     }
 
     public function logout(Request $request): RedirectResponse

@@ -19,6 +19,7 @@ use App\Services\ActivityLogService;
 use App\Services\Inventori\PenomoranService;
 use App\Services\Inventori\StokLockService;
 use App\Support\Money;
+use App\Support\QueryFilter;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -58,25 +59,48 @@ class PenjualanService
 
         if ($idempotencyKey !== '') {
             $cacheKey = $this->idempotencyCacheKey($kasir->id_user, $idempotencyKey);
-            $existingId = Cache::get($cacheKey);
 
-            if (is_int($existingId) || (is_string($existingId) && ctype_digit($existingId))) {
-                $existing = TransaksiPenjualan::with(['detailPenjualan', 'pelanggan', 'user'])
-                    ->find((int) $existingId);
+            return Cache::lock($cacheKey.':lock', 15)->block(10, function () use ($cacheKey, $kasir, $data, $items, $ipAddress): TransaksiPenjualan {
+                $existingId = Cache::get($cacheKey);
 
-                if ($existing !== null) {
-                    return $existing;
+                if (is_int($existingId) || (is_string($existingId) && ctype_digit($existingId))) {
+                    $existing = TransaksiPenjualan::with(['detailPenjualan', 'pelanggan', 'user'])
+                        ->find((int) $existingId);
+
+                    if ($existing !== null) {
+                        return $existing;
+                    }
                 }
-            }
+
+                $transaksi = $this->simpanTransaksiBaru($kasir, $data, $items, $ipAddress);
+
+                Cache::put($cacheKey, $transaksi->id_transaksi, now()->addMinutes(10));
+
+                return $transaksi;
+            });
         }
 
-        $transaksi = $this->penomoranService->eksekusiDenganRetry(function () use ($kasir, $data, $items, $ipAddress): TransaksiPenjualan {
+        return $this->simpanTransaksiBaru($kasir, $data, $items, $ipAddress);
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<array<string, mixed>>  $items
+     */
+    private function simpanTransaksiBaru(
+        User $kasir,
+        array $data,
+        array $items,
+        ?string $ipAddress = null,
+    ): TransaksiPenjualan {
+        return $this->penomoranService->eksekusiDenganRetry(function () use ($kasir, $data, $items, $ipAddress): TransaksiPenjualan {
             $paketIds = collect($items)
                 ->filter(fn (array $item): bool => ($item['tipe_item'] ?? '') === TipeItem::Paket->value)
                 ->pluck('id_paket')
                 ->filter()
                 ->map(fn ($id): int => (int) $id)
                 ->unique()
+                ->sort()
                 ->values()
                 ->all();
 
@@ -86,6 +110,8 @@ class PenjualanService
                 : PaketBundling::query()
                     ->with('detailPaket')
                     ->whereIn('id_paket', $paketIds)
+                    ->orderBy('id_paket')
+                    ->lockForUpdate()
                     ->get()
                     ->keyBy('id_paket');
 
@@ -111,9 +137,14 @@ class PenjualanService
                 throw new InvalidArgumentException('Pelanggan tidak ditemukan.');
             }
 
+            $nominalInput = $data['nominal_dibayar'] ?? null;
+            $nominalNormalized = $nominalInput !== null && $nominalInput !== ''
+                ? QueryFilter::normalizeDecimalString($nominalInput)
+                : null;
+
             $pembayaran = $this->perhitunganService->tentukanPembayaran(
                 jenisPembayaran: (string) ($data['jenis_pembayaran'] ?? JenisPembayaran::Lunas->value),
-                nominalDibayar: $data['nominal_dibayar'] ?? null,
+                nominalDibayar: $nominalNormalized,
                 totalAkhir: $hasil->totalAkhir,
                 idPelanggan: $idPelanggan,
             );
@@ -191,16 +222,6 @@ class PenjualanService
 
             return $trx->load(['detailPenjualan', 'pelanggan', 'user']);
         });
-
-        if ($idempotencyKey !== '') {
-            Cache::put(
-                $this->idempotencyCacheKey($kasir->id_user, $idempotencyKey),
-                $transaksi->id_transaksi,
-                now()->addMinutes(10),
-            );
-        }
-
-        return $transaksi;
     }
 
     /**
@@ -209,14 +230,14 @@ class PenjualanService
     public function prosesPelunasanDP(
         TransaksiPenjualan $transaksi,
         User $kasir,
-        string|int $nominalBayar,
+        string|int|float $nominalBayar,
         ?string $ipAddress = null,
     ): TransaksiPenjualan {
         if (! $kasir->isKasir()) {
             throw new InvalidArgumentException('Hanya Kasir yang dapat memproses pelunasan DP.');
         }
 
-        $nominal = Money::normalize((string) $nominalBayar);
+        $nominal = Money::normalize(QueryFilter::normalizeDecimalString($nominalBayar));
 
         if (Money::compare($nominal, '0.00') <= 0) {
             throw new PembayaranTidakValidException('Nominal pelunasan harus lebih dari Rp 0,00.');
@@ -305,6 +326,10 @@ class PenjualanService
                 throw TransaksiSudahDibatalkanException::untukNomorFaktur($locked->no_faktur);
             }
 
+            if ($locked->status_barang === $status) {
+                return $locked->fresh(['detailPenjualan', 'pelanggan', 'user']);
+            }
+
             $statusLama = $locked->status_barang->value;
             $locked->status_barang = $status;
             $locked->save();
@@ -365,7 +390,7 @@ class PenjualanService
 
             $hargaDeal = $isBonus
                 ? '0.00'
-                : Money::normalize((string) ($item['harga_deal'] ?? $hargaNormal));
+                : Money::normalize(QueryFilter::normalizeDecimalString($item['harga_deal'] ?? $hargaNormal));
 
             $lines[] = [
                 'jumlah' => $jumlah,

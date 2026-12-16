@@ -9,6 +9,7 @@ use App\Http\Requests\Owner\StoreBarangKeluarRequest;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Services\Inventori\InventoriService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,20 +22,22 @@ class BarangKeluarController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $alasan = (string) $request->query('alasan', '');
-        $dari = trim((string) $request->query('dari', ''));
-        $sampai = trim((string) $request->query('sampai', ''));
+        $q = QueryFilter::scalarString($request, 'q');
+        $alasanRaw = QueryFilter::scalarString($request, 'alasan');
+        $alasan = in_array($alasanRaw, AlasanKeluar::values(), true) ? $alasanRaw : '';
+        $dari = QueryFilter::validDate($request, 'dari', '') ?? '';
+        $sampai = QueryFilter::validDate($request, 'sampai', '') ?? '';
+        $like = QueryFilter::escapeLike($q);
 
         $barangKeluars = BarangKeluar::query()
             ->with(['barang.kategori', 'user'])
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('kode_keluar', 'like', "%{$q}%")
-                        ->orWhere('keterangan', 'like', "%{$q}%")
-                        ->orWhereHas('barang', function ($barangQuery) use ($q): void {
-                            $barangQuery->where('nama_barang', 'like', "%{$q}%")
-                                ->orWhere('tipe_barang', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like): void {
+                $query->where(function ($sub) use ($like): void {
+                    $sub->where('kode_keluar', 'like', "%{$like}%")
+                        ->orWhere('keterangan', 'like', "%{$like}%")
+                        ->orWhereHas('barang', function ($barangQuery) use ($like): void {
+                            $barangQuery->where('nama_barang', 'like', "%{$like}%")
+                                ->orWhere('tipe_barang', 'like', "%{$like}%");
                         });
                 });
             })

@@ -96,6 +96,8 @@ class UserService
                 }
             }
 
+            $roleBerubah = $target->role !== $newRole;
+
             $target->fill([
                 'nama_lengkap' => trim((string) $data['nama_lengkap']),
                 'username' => trim((string) $data['username']),
@@ -106,6 +108,10 @@ class UserService
                 'status_aktif' => $newStatus,
             ]);
             $target->save();
+
+            if (! $target->status_aktif || $roleBerubah) {
+                $this->revokeUserSessions((int) $target->id_user);
+            }
 
             ActivityLogService::catat(
                 'USER_UBAH',
@@ -159,6 +165,10 @@ class UserService
             $target->status_aktif = ! $target->status_aktif;
             $target->save();
 
+            if (! $target->status_aktif) {
+                $this->revokeUserSessions((int) $target->id_user);
+            }
+
             ActivityLogService::catat(
                 $target->status_aktif ? 'USER_AKTIF' : 'USER_NONAKTIF',
                 'user',
@@ -184,6 +194,8 @@ class UserService
             $target->password = $passwordBaru;
             $target->save();
 
+            $this->revokeUserSessions((int) $target->id_user);
+
             ActivityLogService::catat(
                 'USER_PASSWORD_RESET',
                 'user',
@@ -197,6 +209,17 @@ class UserService
 
             return $target;
         });
+    }
+
+    private function revokeUserSessions(int $userId): void
+    {
+        if (config('session.driver') !== 'database') {
+            return;
+        }
+
+        $table = (string) config('session.table', 'sessions');
+
+        DB::table($table)->where('user_id', $userId)->delete();
     }
 
     private function ensureOwner(User $actor): void

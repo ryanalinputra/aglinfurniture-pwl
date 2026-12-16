@@ -444,7 +444,7 @@ class DemoSeeder extends Seeder
                 'jenis_pembayaran' => JenisPembayaran::Lunas,
                 'nominal_dibayar' => '3100000.00',
                 'status_pembayaran' => StatusPembayaran::Lunas,
-                'status_barang' => StatusBarang::Dikirim,
+                'status_barang' => StatusBarang::SudahDikirim,
                 'status_transaksi' => StatusTransaksi::Selesai,
                 'catatan_bonus' => 'Gratis 1 Bantal Memory Foam promo pembukaan.',
             ]);

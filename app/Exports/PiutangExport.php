@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Services\Laporan\LaporanService;
 use App\Support\Money;
+use App\Support\SpreadsheetSanitizer;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -41,8 +42,8 @@ class PiutangExport implements FromCollection, WithHeadings, WithMapping
     public function map($row): array
     {
         return [
-            (string) $row->nama_pelanggan,
-            (string) $row->no_hp,
+            SpreadsheetSanitizer::escapeFormula((string) $row->nama_pelanggan),
+            SpreadsheetSanitizer::escapeFormula((string) $row->no_hp),
             (int) $row->jumlah_faktur,
             (float) Money::normalize((string) $row->total_tagihan),
             (float) Money::normalize((string) $row->total_dibayar),

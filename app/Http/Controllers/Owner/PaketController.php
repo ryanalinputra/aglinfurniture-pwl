@@ -7,6 +7,7 @@ use App\Http\Requests\Owner\PaketRequest;
 use App\Models\Barang;
 use App\Models\PaketBundling;
 use App\Services\Master\PaketService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,13 +21,14 @@ class PaketController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $status = (string) $request->query('status', '');
+        $q = QueryFilter::scalarString($request, 'q');
+        $status = QueryFilter::scalarString($request, 'status');
+        $like = QueryFilter::escapeLike($q);
 
         $paketList = PaketBundling::query()
             ->with(['detailPaket.barang'])
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where('nama_paket', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where('nama_paket', 'like', "%{$like}%");
             })
             ->when($status === 'aktif' || $status === 'nonaktif', function ($query) use ($status) {
                 $query->where('status_aktif', $status === 'aktif');
@@ -95,18 +97,12 @@ class PaketController extends Controller
 
     public function update(PaketRequest $request, PaketBundling $paket): RedirectResponse
     {
-        try {
-            $updated = $this->paketService->update(
-                $request->user(),
-                $paket,
-                $request->validated(),
-                $request->file('foto_paket'),
-            );
-        } catch (ValidationException $exception) {
-            return back()
-                ->withInput()
-                ->withErrors($exception->errors());
-        }
+        $updated = $this->paketService->update(
+            $request->user(),
+            $paket,
+            $request->validated(),
+            $request->file('foto_paket'),
+        );
 
         return redirect()
             ->route('owner.paket.index')

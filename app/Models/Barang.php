@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Support\Money;
+use App\Support\QueryFilter;
 use Database\Factories\BarangFactory;
 use DomainException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use InvalidArgumentException;
 
 class Barang extends Model
@@ -62,14 +63,6 @@ class Barang extends Model
     }
 
     /**
-     * @return HasMany<DetailPaket, $this>
-     */
-    public function detailPaket(): HasMany
-    {
-        return $this->hasMany(DetailPaket::class, 'id_barang', 'id_barang');
-    }
-
-    /**
      * Daftar barang stok menipis (stok <= stok_minimum) dengan stok 0 paling atas.
      */
     public function scopeStokMenipis(Builder $query): Builder
@@ -117,44 +110,34 @@ class Barang extends Model
      * Menambah stok barang dan menghitung ulang HPP Weighted Average Cost (WAC).
      * Harus dipanggil dari dalam DB::transaction + lockForUpdate.
      */
-    public function tambahStok(int $qty, string $hargaBeliSatuan): void
+    public function tambahStok(int $qty, int|float|string $hargaBeliSatuan): void
     {
         if ($qty <= 0) {
             throw new InvalidArgumentException('Jumlah penambahan stok harus lebih dari 0.');
         }
 
-        $hargaBeli = trim($hargaBeliSatuan);
-        if (! is_numeric($hargaBeli) || bccomp($hargaBeli, '0', 6) < 0) {
+        $hargaBeli = QueryFilter::normalizeDecimalString($hargaBeliSatuan);
+        if (preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $hargaBeli) !== 1 || Money::isNegative($hargaBeli)) {
             throw new InvalidArgumentException('Harga beli satuan tidak valid atau bernilai negatif.');
         }
 
+        $hargaBeliNormalized = Money::normalize($hargaBeli, 6);
         $stokLama = (int) $this->stok;
 
         if ($stokLama <= 0) {
-            $modalBaru = self::roundHalfUp($hargaBeli, 2);
+            $modalBaru = Money::normalize($hargaBeliNormalized);
         } else {
-            $modalLama = (string) ($this->harga_modal ?? '0.00');
+            $modalLama = Money::normalize((string) ($this->harga_modal ?? '0.00'));
             $totalNilaiLama = bcmul((string) $stokLama, $modalLama, 6);
-            $totalNilaiMasuk = bcmul((string) $qty, $hargaBeli, 6);
+            $totalNilaiMasuk = bcmul((string) $qty, $hargaBeliNormalized, 6);
             $totalNilai = bcadd($totalNilaiLama, $totalNilaiMasuk, 6);
             $totalStok = bcadd((string) $stokLama, (string) $qty, 0);
 
-            $modalBaru = self::roundHalfUp(bcdiv($totalNilai, $totalStok, 10), 2);
+            $modalBaru = Money::div($totalNilai, $totalStok);
         }
 
         $this->harga_modal = $modalBaru;
         $this->stok = $stokLama + $qty;
         $this->save();
-    }
-
-    private static function roundHalfUp(string $value, int $scale = 2): string
-    {
-        $halfStep = '0.'.str_repeat('0', $scale).'5';
-
-        if (bccomp($value, '0', $scale + 6) >= 0) {
-            return bcadd($value, $halfStep, $scale);
-        }
-
-        return bcsub($value, $halfStep, $scale);
     }
 }

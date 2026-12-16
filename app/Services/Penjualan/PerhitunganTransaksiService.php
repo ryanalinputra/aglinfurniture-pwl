@@ -6,6 +6,7 @@ use App\Enums\JenisPembayaran;
 use App\Enums\StatusPembayaran;
 use App\Exceptions\PembayaranTidakValidException;
 use App\Support\Money;
+use App\Support\QueryFilter;
 use InvalidArgumentException;
 
 /**
@@ -79,6 +80,12 @@ class PerhitunganTransaksiService
                 );
             }
 
+            if (! $isBonus && Money::isZero($hargaDeal)) {
+                throw new InvalidArgumentException(
+                    "Harga deal baris ke-{$barisKe} bernilai Rp 0 sehingga harus ditandai sebagai item bonus."
+                );
+            }
+
             $subtotal = Money::mul($jumlah, $hargaDeal);
             $diskon = $isBonus
                 ? '0.00'
@@ -127,11 +134,14 @@ class PerhitunganTransaksiService
      */
     public function tentukanPembayaran(
         JenisPembayaran|string $jenisPembayaran,
-        string|int|null $nominalDibayar,
-        string|int $totalAkhir,
+        string|int|float|null $nominalDibayar,
+        string|int|float $totalAkhir,
         ?int $idPelanggan,
     ): HasilPembayaran {
-        $total = $this->normalisasiUang($totalAkhir, 'total akhir');
+        $total = $this->normalisasiUang(
+            is_float($totalAkhir) ? QueryFilter::normalizeDecimalString($totalAkhir) : $totalAkhir,
+            'total akhir'
+        );
 
         $jenis = $jenisPembayaran instanceof JenisPembayaran
             ? $jenisPembayaran
@@ -168,14 +178,18 @@ class PerhitunganTransaksiService
         if ($nominalDibayar === null || $nominalDibayar === '') {
             $nominal = '0.00';
         } else {
+            $nominalInput = is_float($nominalDibayar)
+                ? QueryFilter::normalizeDecimalString($nominalDibayar)
+                : trim((string) $nominalDibayar);
+
             try {
-                $nominal = $this->normalisasiUang($nominalDibayar, 'nominal DP');
+                $nominal = $this->normalisasiUang($nominalInput, 'nominal DP');
             } catch (InvalidArgumentException) {
-                throw PembayaranTidakValidException::nominalDpTidakValid('0.00', $total);
+                throw PembayaranTidakValidException::nominalDpTidakValid($nominalInput, $total);
             }
         }
 
-        if (Money::compare($nominal, '0') < 0 || Money::compare($nominal, $total) >= 0) {
+        if (Money::compare($nominal, $total) >= 0) {
             throw PembayaranTidakValidException::nominalDpTidakValid($nominal, $total);
         }
 

@@ -17,7 +17,7 @@ class PelunasanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nominal_bayar' => ['required', 'numeric', 'gt:0'],
+            'nominal_bayar' => ['required', 'numeric', 'gt:0', 'max:9999999999999.99', 'decimal:0,2'],
         ];
     }
 
@@ -30,6 +30,8 @@ class PelunasanRequest extends FormRequest
             'nominal_bayar.required' => 'Nominal pelunasan wajib diisi.',
             'nominal_bayar.numeric' => 'Nominal pelunasan harus berupa angka.',
             'nominal_bayar.gt' => 'Nominal pelunasan harus lebih dari 0.',
+            'nominal_bayar.max' => 'Nominal pelunasan terlalu besar.',
+            'nominal_bayar.decimal' => 'Nominal pelunasan maksimal 2 angka di belakang koma.',
         ];
     }
 }

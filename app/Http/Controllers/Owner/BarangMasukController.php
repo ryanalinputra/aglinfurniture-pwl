@@ -11,6 +11,8 @@ use App\Models\Barang;
 use App\Models\BarangMasuk;
 use App\Models\Supplier;
 use App\Services\Inventori\InventoriService;
+use App\Support\QueryFilter;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -23,20 +25,23 @@ class BarangMasukController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $metode = (string) $request->query('metode', '');
-        $status = (string) $request->query('status', '');
-        $dari = trim((string) $request->query('dari', ''));
-        $sampai = trim((string) $request->query('sampai', ''));
+        $q = QueryFilter::scalarString($request, 'q');
+        $metodeRaw = QueryFilter::scalarString($request, 'metode');
+        $statusRaw = QueryFilter::scalarString($request, 'status');
+        $metode = in_array($metodeRaw, MetodeBayar::values(), true) ? $metodeRaw : '';
+        $status = in_array($statusRaw, StatusPembayaran::values(), true) ? $statusRaw : '';
+        $dari = QueryFilter::validDate($request, 'dari', '') ?? '';
+        $sampai = QueryFilter::validDate($request, 'sampai', '') ?? '';
+        $like = QueryFilter::escapeLike($q);
 
         $barangMasuks = BarangMasuk::query()
             ->with(['supplier', 'user'])
             ->withCount('detailBarangMasuk')
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('no_nota_beli', 'like', "%{$q}%")
-                        ->orWhereHas('supplier', function ($supplierQuery) use ($q): void {
-                            $supplierQuery->where('nama_supplier', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like): void {
+                $query->where(function ($sub) use ($like): void {
+                    $sub->where('no_nota_beli', 'like', "%{$like}%")
+                        ->orWhereHas('supplier', function ($supplierQuery) use ($like): void {
+                            $supplierQuery->where('nama_supplier', 'like', "%{$like}%");
                         });
                 });
             })
@@ -89,10 +94,17 @@ class BarangMasukController extends Controller
 
     public function store(StoreBarangMasukRequest $request): RedirectResponse
     {
-        $barangMasuk = $this->inventoriService->catatBarangMasuk(
-            $request->user(),
-            $request->validated(),
-        );
+        try {
+            $barangMasuk = $this->inventoriService->catatBarangMasuk(
+                $request->user(),
+                $request->validated(),
+            );
+        } catch (UniqueConstraintViolationException) {
+            return redirect()
+                ->back()
+                ->withInput()
+                ->withErrors(['no_nota_beli' => 'Nomor nota beli sudah pernah dicatat.']);
+        }
 
         return redirect()
             ->route('owner.barang-masuk.show', $barangMasuk)

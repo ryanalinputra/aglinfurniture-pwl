@@ -216,23 +216,6 @@
     box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.14);
   }
 
-  /* Fix #2: Static status pill radius uses --radius-sm */
-  .trx-status-static {
-    width: 132px;
-    border-radius: var(--radius-sm);
-  }
-
-  /* Fix #3: Neutral slate tones on nota preview sheet */
-  .nota-sheet {
-    background-color: var(--color-surface-pure);
-    color: #141B24;
-    border: 1px solid var(--color-border-subtle);
-  }
-
-  .nota-sheet-muted {
-    background-color: #F5F7FA;
-  }
-
   /* Fix #4: Neutral slate backdrop for modals and mobile drawer */
   .modal-backdrop,
   .drawer-overlay {
@@ -360,13 +343,10 @@
   .motion-lift:hover,
   .nav-rail-btn:active,
   .rail-logout-btn:active,
-  .topbar-search-btn:active,
   .topbar-circle-btn:active,
   .login-submit:active,
   .product-card:active,
-  .phone-pay-btn:active,
-  .phone-bonus-btn:active,
-  .phone-diskon-toggle button:active {
+  .phone-bonus-btn:active {
     transform: none !important;
   }
 

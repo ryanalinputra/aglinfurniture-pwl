@@ -6,7 +6,6 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class PenomoranService
@@ -79,10 +78,6 @@ class PenomoranService
         $prefix = "{$prefixKode}-{$dateSegment}-";
 
         $lookup = function () use ($table, $column, $prefix): string {
-            if (! Schema::hasTable($table)) {
-                return $prefix.'0001';
-            }
-
             $lastCode = DB::table($table)
                 ->where($column, 'like', $prefix.'%')
                 ->orderByRaw("LENGTH({$column}) DESC")

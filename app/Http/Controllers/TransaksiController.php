@@ -10,9 +10,12 @@ use App\Http\Requests\UpdateStatusBarangRequest;
 use App\Models\ActivityLog;
 use App\Models\TransaksiPenjualan;
 use App\Services\Penjualan\PenjualanService;
+use App\Support\QueryFilter;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -24,29 +27,37 @@ class TransaksiController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $statusPembayaran = trim((string) $request->query('status_pembayaran', ''));
-        $statusTransaksi = trim((string) $request->query('status_transaksi', ''));
-        $statusBarang = trim((string) $request->query('status_barang', ''));
-        $dari = trim((string) $request->query('dari', ''));
-        $sampai = trim((string) $request->query('sampai', ''));
+        Gate::authorize('viewAny', TransaksiPenjualan::class);
+
+        $q = QueryFilter::scalarString($request, 'q');
+        $statusPembayaranRaw = QueryFilter::scalarString($request, 'status_pembayaran');
+        $statusTransaksiRaw = QueryFilter::scalarString($request, 'status_transaksi');
+        $statusBarangRaw = QueryFilter::scalarString($request, 'status_barang');
+
+        $statusPembayaran = in_array($statusPembayaranRaw, StatusPembayaran::values(), true) ? $statusPembayaranRaw : '';
+        $statusTransaksi = in_array($statusTransaksiRaw, StatusTransaksi::values(), true) ? $statusTransaksiRaw : '';
+        $statusBarang = in_array($statusBarangRaw, StatusBarang::values(), true) ? $statusBarangRaw : '';
+
+        $dari = QueryFilter::validDate($request, 'dari', '') ?? '';
+        $sampai = QueryFilter::validDate($request, 'sampai', '') ?? '';
+        $like = QueryFilter::escapeLike($q);
 
         $transaksi = TransaksiPenjualan::query()
             ->with(['user:id_user,nama_lengkap', 'pelanggan:id_pelanggan,nama_pelanggan,no_hp'])
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('no_faktur', 'like', "%{$q}%")
-                        ->orWhereHas('pelanggan', function ($pel) use ($q): void {
-                            $pel->where('nama_pelanggan', 'like', "%{$q}%")
-                                ->orWhere('no_hp', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like): void {
+                $query->where(function ($sub) use ($like): void {
+                    $sub->where('no_faktur', 'like', "%{$like}%")
+                        ->orWhereHas('pelanggan', function ($pel) use ($like): void {
+                            $pel->where('nama_pelanggan', 'like', "%{$like}%")
+                                ->orWhere('no_hp', 'like', "%{$like}%");
                         });
                 });
             })
             ->when($statusPembayaran !== '', fn ($query) => $query->where('status_pembayaran', $statusPembayaran))
             ->when($statusTransaksi !== '', fn ($query) => $query->where('status_transaksi', $statusTransaksi))
             ->when($statusBarang !== '', fn ($query) => $query->where('status_barang', $statusBarang))
-            ->when($dari !== '', fn ($query) => $query->whereDate('tanggal_transaksi', '>=', $dari))
-            ->when($sampai !== '', fn ($query) => $query->whereDate('tanggal_transaksi', '<=', $sampai))
+            ->when($dari !== '', fn ($query) => $query->where('tanggal_transaksi', '>=', Carbon::parse($dari)->startOfDay()))
+            ->when($sampai !== '', fn ($query) => $query->where('tanggal_transaksi', '<=', Carbon::parse($sampai)->endOfDay()))
             ->orderByDesc('tanggal_transaksi')
             ->orderByDesc('id_transaksi')
             ->paginate(15)
@@ -71,6 +82,8 @@ class TransaksiController extends Controller
 
     public function show(Request $request, TransaksiPenjualan $transaksi): View
     {
+        Gate::authorize('view', $transaksi);
+
         $transaksi->load([
             'user:id_user,nama_lengkap',
             'pelanggan',

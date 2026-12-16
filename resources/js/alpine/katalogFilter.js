@@ -1,40 +1,8 @@
-function uraiNamaPaket(namaPaket) {
-    const teks = String(namaPaket ?? '').trim();
-    const denganMotif = teks.match(/^(.+?)\s*[—–-]\s*(.+?)\s*\(([^()]+)\)\s*$/);
-    if (denganMotif) {
-        return {
-            baseName: denganMotif[1].trim(),
-            motif: denganMotif[2].trim(),
-            ukuran: denganMotif[3].trim(),
-        };
-    }
+import { uraiNamaPaket, urutanUkuran } from './catalogUtils';
 
-    const denganUkuran = teks.match(/^(.+?)\s*\(([^()]+)\)\s*$/);
-    if (denganUkuran) {
-        return {
-            baseName: denganUkuran[1].trim(),
-            motif: null,
-            ukuran: denganUkuran[2].trim(),
-        };
-    }
-
-    return {
-        baseName: teks,
-        motif: null,
-        ukuran: null,
-    };
-}
-
-function urutanUkuran(ukuran) {
-    const match = String(ukuran ?? '').match(/\d+/);
-
-    return match ? Number(match[0]) : Number.MAX_SAFE_INTEGER;
-}
-
-export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false) {
+export default function katalogFilter(dataUrl, initialOpsi = {}) {
     return {
         dataUrl,
-        isOwner,
         jenis: 'Satuan',
         kategori: '',
         q: '',
@@ -56,9 +24,6 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
         },
         opsi: {
             kategori: initialOpsi.kategori || [],
-            tipe: initialOpsi.tipe || [],
-            labels: initialOpsi.labels || { 1: null, 2: null, 3: null },
-            atribut: initialOpsi.atribut || { 1: [], 2: [], 3: [] },
         },
         selectedItem: null,
         _debounceTimer: null,
@@ -111,6 +76,7 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
                 const first = item.varian.find((v) => Number(v.stok ?? 0) > 0) ?? item.varian[0];
                 this.selectedAttr1 = first.nilai_atribut_1 ?? null;
                 this.selectedAttr2 = first.nilai_atribut_2 ?? null;
+
                 return;
             }
 
@@ -245,41 +211,55 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
             if (this._abortController) {
                 this._abortController.abort();
             }
-            this._abortController = new AbortController();
+            const controller = new AbortController();
+            this._abortController = controller;
 
             this.page = targetPage;
             this.loading = true;
             this.errorMessage = '';
 
-            const params = new URLSearchParams();
-            params.set('jenis', this.jenis);
-            params.set('page', '1');
-            params.set('per_page', '500');
-
-            if (this.q.trim() !== '') {
-                params.set('q', this.q.trim());
-            }
-
-            if (this.jenis === 'Satuan' && this.kategori !== '') {
-                params.set('kategori', this.kategori);
-            }
-
             try {
-                const response = await fetch(`${this.dataUrl}?${params.toString()}`, {
-                    headers: {
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
-                        'X-Requested-With': 'XMLHttpRequest',
-                    },
-                    signal: this._abortController.signal,
-                });
+                const raw = [];
+                let lastPayload = null;
+                const maxPages = 5;
 
-                if (!response.ok) {
-                    throw new Error(`Gagal memuat katalog (${response.status})`);
+                for (let page = 1; page <= maxPages; page += 1) {
+                    const params = new URLSearchParams();
+                    params.set('jenis', this.jenis);
+                    params.set('page', String(page));
+                    params.set('per_page', '500');
+
+                    if (this.q.trim() !== '') {
+                        params.set('q', this.q.trim());
+                    }
+
+                    if (this.jenis === 'Satuan' && this.kategori !== '') {
+                        params.set('kategori', this.kategori);
+                    }
+
+                    const response = await fetch(`${this.dataUrl}?${params.toString()}`, {
+                        headers: {
+                            Accept: 'application/json',
+                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '',
+                            'X-Requested-With': 'XMLHttpRequest',
+                        },
+                        signal: controller.signal,
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`Gagal memuat katalog (${response.status})`);
+                    }
+
+                    const payload = await response.json();
+                    lastPayload = payload;
+                    const pageRows = Array.isArray(payload.data) ? payload.data : [];
+                    raw.push(...pageRows);
+
+                    const lastPage = Number(payload.meta?.last_page ?? 1);
+                    if (page >= lastPage) {
+                        break;
+                    }
                 }
-
-                const payload = await response.json();
-                const raw = Array.isArray(payload.data) ? payload.data : [];
 
                 if (this.jenis === 'Paket') {
                     const grouped = new Map();
@@ -305,6 +285,7 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
                                 nama_paket: parsed.baseName,
                                 label_atribut_1: 'Warna / Motif',
                                 label_atribut_2: 'Ukuran',
+                                label_atribut_3: null,
                                 varian: [varianItem],
                                 jumlah_varian: 1,
                                 total_stok: stokPaket,
@@ -330,7 +311,7 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
 
                     this.allGroups = Array.from(grouped.values());
                     this.totalProduk = this.allGroups.length;
-                    this.totalVarian = payload.meta?.total ?? raw.length;
+                    this.totalVarian = raw.length;
                     this.sliceGroupedPage(targetPage);
                 } else {
                     const grouped = new Map();
@@ -367,12 +348,12 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
 
                     this.allGroups = Array.from(grouped.values());
                     this.totalProduk = this.allGroups.length;
-                    this.totalVarian = payload.meta?.total ?? raw.length;
+                    this.totalVarian = raw.length;
                     this.sliceGroupedPage(targetPage);
                 }
 
-                if (payload.filter_opsi) {
-                    this.opsi = payload.filter_opsi;
+                if (lastPayload?.filter_opsi?.kategori) {
+                    this.opsi = { kategori: lastPayload.filter_opsi.kategori };
                 }
             } catch (error) {
                 if (error.name === 'AbortError') {
@@ -380,7 +361,9 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
                 }
                 this.errorMessage = 'Tidak dapat memuat data katalog. Silakan muat ulang.';
             } finally {
-                this.loading = false;
+                if (this._abortController === controller) {
+                    this.loading = false;
+                }
             }
         },
     };

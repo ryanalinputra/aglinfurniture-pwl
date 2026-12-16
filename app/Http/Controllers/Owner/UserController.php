@@ -9,6 +9,7 @@ use App\Http\Requests\Owner\StoreUserRequest;
 use App\Http\Requests\Owner\UpdateUserRequest;
 use App\Models\User;
 use App\Services\Master\UserService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -22,16 +23,17 @@ class UserController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $roleFilter = (string) $request->query('role', '');
-        $statusFilter = (string) $request->query('status', '');
+        $q = QueryFilter::scalarString($request, 'q');
+        $roleFilter = QueryFilter::scalarString($request, 'role');
+        $statusFilter = QueryFilter::scalarString($request, 'status');
+        $like = QueryFilter::escapeLike($q);
 
         $users = User::query()
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nama_lengkap', 'like', "%{$q}%")
-                        ->orWhere('username', 'like', "%{$q}%")
-                        ->orWhere('no_hp', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('nama_lengkap', 'like', "%{$like}%")
+                        ->orWhere('username', 'like', "%{$like}%")
+                        ->orWhere('no_hp', 'like', "%{$like}%");
                 });
             })
             ->when(in_array($roleFilter, Role::values(), true), function ($query) use ($roleFilter) {
