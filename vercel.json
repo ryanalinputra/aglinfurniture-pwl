@@ -29,9 +29,6 @@
         },
         {
             "src": "/storage/(.*)",
-            "headers": {
-                "Cache-Control": "public, max-age=86400"
-            },
             "dest": "/storage/$1"
         },
         { "src": "/favicon.svg", "dest": "/favicon.svg" },
