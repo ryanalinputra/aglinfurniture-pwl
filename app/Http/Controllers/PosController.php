@@ -150,6 +150,7 @@ class PosController extends Controller
                     'id_pelanggan' => $validated['id_pelanggan'] ?? null,
                     'jenis_pembayaran' => $validated['jenis_pembayaran'] ?? JenisPembayaran::Lunas->value,
                     'nominal_dibayar' => $validated['nominal_dibayar'] ?? null,
+                    'status_barang' => $validated['status_barang'] ?? null,
                     'catatan_bonus' => $validated['catatan_bonus'] ?? null,
                 ],
                 items: $validated['items'],
@@ -188,6 +189,7 @@ class PosController extends Controller
                 'id_transaksi' => $transaksi->id_transaksi,
                 'no_faktur' => $transaksi->no_faktur,
                 'status_pembayaran' => $transaksi->status_pembayaran->value,
+                'status_barang' => $transaksi->status_barang->value,
                 'total_akhir' => Money::normalize((string) $transaksi->total_akhir),
                 'sisa_piutang' => Money::normalize((string) $transaksi->sisa_piutang),
             ], 201);

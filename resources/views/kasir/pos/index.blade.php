@@ -129,7 +129,7 @@
                             type="button"
                             x-on:click="pilihKartu(produk)"
                             :class="produk.habis ? 'opacity-60' : ''"
-                            class="motion-lift motion-press product-card w-full rounded-[20px] border border-transparent bg-white p-2 text-left shadow-[var(--shadow-border)] transition duration-200 ease-[var(--ease-ui-out)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-border-hover)] active:scale-[0.975]"
+                            class="motion-lift motion-press product-card flex h-full w-full flex-col rounded-[20px] border border-transparent bg-white p-2 text-left shadow-[var(--shadow-border)] transition duration-200 ease-[var(--ease-ui-out)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-border-hover)] active:scale-[0.975]"
                         >
                             <div class="aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">
                                 <template x-if="produk.foto_url">
@@ -147,7 +147,7 @@
                                 </template>
                             </div>
                             <div
-                                class="line-clamp-2 px-1.5 pt-2.5 pb-1.5 text-[0.9375rem] leading-[1.32] font-semibold text-[var(--color-ink-primary)]"
+                                class="px-1.5 pt-2.5 pb-1.5 text-[0.875rem] leading-[1.35] font-semibold break-words text-[var(--color-ink-primary)]"
                                 x-text="jenis === 'Paket' ? produk.nama_paket : produk.nama_barang"
                             ></div>
                         </button>
@@ -178,26 +178,33 @@
                 <div class="phone-customer-form mt-3 space-y-2 rounded-[14px] border border-[var(--color-cart-border)] bg-[var(--color-cart-surface)] p-2.5">
                     <div class="flex items-center justify-between">
                         <span class="text-[11px] font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">
-                            Data Pelanggan <span x-show="butuhPelanggan" class="text-[var(--color-danger-text)]">*Wajib DP</span>
+                            Data Pelanggan
+                        </span>
+                        <span class="text-[11px] font-semibold text-[var(--color-danger-text)]">
+                            *Nama Wajib
                         </span>
                     </div>
                     <input
                         type="text"
                         x-model="pelanggan.nama"
-                        placeholder="Nama Pelanggan"
+                        x-on:input="pelanggan.id = null"
+                        required
+                        placeholder="Nama Pelanggan *"
                         class="phone-input h-8 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-muted)]"
                     >
                     <div class="grid grid-cols-2 gap-1.5">
                         <input
                             type="text"
                             x-model="pelanggan.noHp"
-                            placeholder="No. HP (08...)"
+                            x-on:input="pelanggan.id = null"
+                            :placeholder="jenisPembayaran === 'Lunas' ? 'No. HP (opsional)' : 'No. HP (disarankan)'"
                             class="phone-input h-8 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-muted)]"
                         >
                         <input
                             type="text"
                             x-model="pelanggan.alamat"
-                            placeholder="Alamat (opsional)"
+                            x-on:input="pelanggan.id = null"
+                            :placeholder="metodePengambilan === 'Dikirim' ? 'Alamat pengiriman' : 'Alamat (opsional)'"
                             class="phone-input h-8 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-xs text-[var(--color-ink-primary)] placeholder:text-[var(--color-ink-muted)]"
                         >
                     </div>
@@ -310,80 +317,117 @@
             </div>
 
             {{-- Footer Pembayaran & Diskon --}}
-            <div class="border-t border-[var(--color-cart-border)] bg-[var(--color-cart-surface)] px-4 py-3.5 space-y-2.5">
+            <div class="space-y-2.5 border-t border-[var(--color-cart-border)] bg-[var(--color-cart-surface)] px-4 py-3.5">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[var(--color-ink-secondary)]">Diskon Nego</span>
-                    <div class="flex items-center gap-1.5">
-                        <div class="phone-diskon-toggle inline-flex rounded-[10px] border border-[var(--color-border-strong)] bg-white p-[3px]">
-                            <button
-                                type="button"
-                                x-on:click="setDiskonMode('persen')"
-                                :class="diskon.mode === 'persen' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                                class="motion-press rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
-                            >
-                                %
-                            </button>
-                            <button
-                                type="button"
-                                x-on:click="setDiskonMode('rupiah')"
-                                :class="diskon.mode === 'rupiah' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                                class="motion-press rounded-[6px] px-2 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
-                            >
-                                Rp
-                            </button>
-                        </div>
+                    <label for="pos_diskon_nego" class="text-xs font-semibold text-[var(--color-ink-secondary)]">Diskon / Nego</label>
+                    <div class="relative flex w-36 items-center">
+                        <span class="pointer-events-none absolute left-2.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">Rp</span>
                         <input
-                            type="number"
-                            min="0"
-                            :value="diskon.nilai"
+                            id="pos_diskon_nego"
+                            type="text"
+                            inputmode="numeric"
+                            :value="diskonInput"
                             x-on:input="setDiskonNilai($event.target.value)"
-                            class="tabular phone-input h-8 w-24 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-right text-xs font-semibold text-[var(--color-ink-primary)]"
-                            aria-label="Nilai diskon"
+                            placeholder="0"
+                            class="tabular phone-input h-8 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-2.5 pl-8 text-right text-xs font-semibold text-[var(--color-ink-primary)]"
+                            aria-label="Diskon atau potongan nego dalam rupiah"
                         >
                     </div>
                 </div>
 
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[var(--color-ink-secondary)]">Pembayaran</span>
-                    <div class="inline-flex rounded-[10px] border border-[var(--color-border-strong)] bg-white p-[3px]">
-                        <button
-                            type="button"
-                            x-on:click="setJenisPembayaran('Lunas')"
-                            :class="jenisPembayaran === 'Lunas' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                            class="phone-pay-btn motion-press rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
-                        >
-                            Lunas
-                        </button>
-                        <button
-                            type="button"
-                            x-on:click="setJenisPembayaran('DP')"
-                            :class="jenisPembayaran === 'DP' ? 'bg-[var(--color-aglin-navy)] text-white' : 'text-[var(--color-ink-secondary)]'"
-                            class="phone-pay-btn motion-press rounded-[6px] px-3 py-0.5 text-[11px] font-bold transition-colors active:scale-[0.97]"
-                        >
-                            DP
-                        </button>
-                    </div>
-                </div>
-
-                <div x-show="jenisPembayaran === 'DP'" x-cloak class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-semibold text-[var(--color-ink-secondary)]">Nominal DP (Rp)</span>
-                    <input
-                        type="text"
-                        inputmode="numeric"
-                        x-on:input="setNominalDpInput($event.target.value)"
-                        placeholder="Contoh: 500000"
-                        class="tabular phone-input h-8 w-36 rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-right text-xs font-semibold text-[var(--color-ink-primary)]"
-                    >
-                </div>
-
-                <div class="flex items-baseline justify-between pt-1">
+                <div class="flex items-baseline justify-between pt-0.5">
                     <span class="text-xs font-bold text-[var(--color-ink-secondary)]">Total Akhir</span>
                     <span class="tabular text-lg font-bold text-[var(--color-ink-primary)]" x-text="totalAkhir"></span>
                 </div>
 
-                <div x-show="jenisPembayaran === 'DP'" x-cloak class="flex items-baseline justify-between text-xs">
-                    <span class="font-semibold text-[var(--color-ink-secondary)]">Sisa Piutang</span>
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-semibold text-[var(--color-ink-secondary)]">Pesanan</span>
+                    <div class="inline-flex h-8 items-center rounded-[10px] border border-[var(--color-border-strong)] bg-white p-0.5">
+                        <button
+                            type="button"
+                            x-on:click="setMetodePengambilan('Diambil')"
+                            :class="metodePengambilan === 'Diambil'
+                                ? 'bg-[var(--color-aglin-navy)] text-white shadow-[var(--shadow-xs)]'
+                                : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'"
+                            class="motion-press inline-flex h-7 items-center rounded-[8px] px-3 text-[11px] font-semibold transition-colors"
+                        >
+                            Diambil
+                        </button>
+                        <button
+                            type="button"
+                            x-on:click="setMetodePengambilan('Dikirim')"
+                            :class="metodePengambilan === 'Dikirim'
+                                ? 'bg-[var(--color-aglin-navy)] text-white shadow-[var(--shadow-xs)]'
+                                : 'text-[var(--color-ink-secondary)] hover:text-[var(--color-ink-primary)]'"
+                            class="motion-press inline-flex h-7 items-center rounded-[8px] px-3 text-[11px] font-semibold transition-colors"
+                        >
+                            Dikirim
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <label for="pos_bayar_pelanggan" class="text-xs font-semibold text-[var(--color-ink-secondary)]">Bayar Pelanggan</label>
+                    <div class="flex items-center gap-1.5">
+                        <button
+                            type="button"
+                            x-show="totalAkhirSen > 0"
+                            x-on:click="isiBayarPas()"
+                            class="motion-press inline-flex h-8 items-center rounded-[10px] border border-[var(--color-border-strong)] bg-white px-2.5 text-[11px] font-semibold text-[var(--color-aglin-navy)] hover:bg-[var(--color-aglin-navy-soft)] active:scale-[0.97]"
+                            title="Isi nominal pas sesuai Total Akhir"
+                        >
+                            Pas
+                        </button>
+                        <div class="relative flex w-36 items-center">
+                            <span class="pointer-events-none absolute left-2.5 text-[11px] font-semibold text-[var(--color-ink-muted)]">Rp</span>
+                            <input
+                                id="pos_bayar_pelanggan"
+                                type="text"
+                                inputmode="numeric"
+                                :value="nominalBayarInput"
+                                x-on:input="setNominalBayarInput($event.target.value)"
+                                placeholder="0"
+                                class="tabular phone-input h-8 w-full rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-2.5 pl-8 text-right text-xs font-semibold text-[var(--color-ink-primary)]"
+                                aria-label="Nominal pembayaran pelanggan dalam rupiah"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+                <div x-show="items.length > 0" x-cloak class="flex items-center justify-between gap-2 pt-0.5 text-xs">
+                    <span class="font-semibold text-[var(--color-ink-secondary)]">Status Pembayaran</span>
+
+                    <div class="flex items-center gap-2">
+                        <template x-if="jenisPembayaran === 'Lunas'">
+                            <span class="inline-flex items-center rounded-full border border-[var(--color-success-border)] bg-[var(--color-success-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-success-text)]">
+                                Lunas
+                            </span>
+                        </template>
+                        <template x-if="jenisPembayaran === 'DP'">
+                            <span class="inline-flex items-center rounded-full border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-warning-text)]">
+                                DP
+                            </span>
+                        </template>
+                        <template x-if="jenisPembayaran === 'Bayar Nanti'">
+                            <span class="inline-flex items-center rounded-full border border-[var(--color-warning-border)] bg-[var(--color-warning-bg)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--color-warning-text)]">
+                                Bayar Nanti
+                            </span>
+                        </template>
+                    </div>
+                </div>
+
+                <div x-show="jenisPembayaran === 'DP' || jenisPembayaran === 'Bayar Nanti'" x-cloak class="flex items-baseline justify-between text-xs">
+                    <span class="font-semibold text-[var(--color-ink-secondary)]">Sisa Pembayaran</span>
                     <span class="tabular font-bold text-[var(--color-warning-text)]" x-text="sisaPiutang"></span>
+                </div>
+
+                <div x-show="items.length > 0 && !namaPelangganTerisi" x-cloak class="text-[11px] font-medium text-[var(--color-warning-text)]">
+                    Nama pelanggan wajib diisi sebelum menyimpan transaksi.
+                </div>
+
+                <div x-show="kembalianSen > 0" x-cloak class="flex items-baseline justify-between text-xs">
+                    <span class="font-semibold text-[var(--color-ink-secondary)]">Kembalian</span>
+                    <span class="tabular font-bold text-[var(--color-success-text)]" x-text="kembalian"></span>
                 </div>
 
                 <div
@@ -446,10 +490,10 @@
             >
                 <div class="picker-hero flex items-start gap-3.5 border-b border-[var(--color-border-subtle)] pb-4">
                     <div class="h-[72px] w-[96px] shrink-0 overflow-hidden rounded-[12px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">
-                        <template x-if="varian.produk?.foto_url">
-                            <img :src="varian.produk.foto_url" :alt="varian.produk.nama_barang" class="h-full w-full object-cover">
+                        <template x-if="barisVarianTerpilih?.fotoUrl || varian.produk?.foto_url">
+                            <img :src="barisVarianTerpilih?.fotoUrl || varian.produk.foto_url" :alt="varian.produk?.nama_barang" class="h-full w-full object-cover">
                         </template>
-                        <template x-if="!varian.produk?.foto_url">
+                        <template x-if="!(barisVarianTerpilih?.fotoUrl || varian.produk?.foto_url)">
                             <div class="flex h-full w-full items-center justify-center text-[var(--color-ink-muted)]">
                                 <x-lucide-bed-double class="ui-icon size-8" stroke-width="1.5" />
                             </div>

@@ -38,7 +38,7 @@
             </div>
 
             <div>
-                <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Status Barang</label>
+                <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Status Pesanan</label>
                 <select name="status_barang" class="select h-9 w-full px-2.5 text-xs">
                     <option value="">Semua</option>
                     @foreach ($statusBarangList as $status)
@@ -81,7 +81,7 @@
                         @endif
                         <th class="px-4 py-3 text-right">Sisa Piutang</th>
                         <th class="px-4 py-3">Pembayaran</th>
-                        <th class="w-[132px] px-4 py-3">Status Barang</th>
+                        <th class="w-[148px] px-4 py-3">Status Pesanan</th>
                         <th class="px-4 py-3">Transaksi</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
@@ -124,11 +124,11 @@
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <x-badge-status :status="$item->status_pembayaran" />
                             </td>
-                            <td class="w-[132px] px-4 py-3 whitespace-nowrap">
+                            <td class="w-[148px] px-4 py-3 whitespace-nowrap">
                                 <x-badge-status :status="$item->status_barang" />
                             </td>
                             <td class="px-4 py-3 whitespace-nowrap">
-                                <x-badge-status :status="$item->status_transaksi" />
+                                <x-badge-status :status="$item->statusTampilan()" />
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="trx-actions inline-flex items-center justify-end gap-1.5 whitespace-nowrap">

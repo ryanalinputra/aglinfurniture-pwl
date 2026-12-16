@@ -15,30 +15,33 @@ class PelangganLookupController extends Controller
     public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'nama_pelanggan' => ['required', 'string', 'max:100'],
-            'no_hp' => ['required', 'string', 'max:25'],
+            'nama_pelanggan' => ['required', 'string', 'max:120'],
+            'no_hp' => ['nullable', 'string', 'max:20'],
             'alamat' => ['nullable', 'string', 'max:255'],
         ], [
             'nama_pelanggan.required' => 'Nama pelanggan wajib diisi.',
-            'no_hp.required' => 'Nomor HP pelanggan wajib diisi.',
         ]);
 
-        $noHp = trim($validated['no_hp']);
+        $noHp = isset($validated['no_hp']) && trim((string) $validated['no_hp']) !== ''
+            ? trim((string) $validated['no_hp'])
+            : null;
         $nama = trim($validated['nama_pelanggan']);
         $alamat = isset($validated['alamat']) && trim((string) $validated['alamat']) !== ''
             ? trim((string) $validated['alamat'])
             : null;
 
-        $existing = Pelanggan::query()->where('no_hp', $noHp)->first();
+        if ($noHp !== null) {
+            $existing = Pelanggan::query()->where('no_hp', $noHp)->first();
 
-        if ($existing !== null) {
-            return response()->json([
-                'id_pelanggan' => $existing->id_pelanggan,
-                'nama_pelanggan' => $existing->nama_pelanggan,
-                'no_hp' => $existing->no_hp,
-                'alamat' => $existing->alamat,
-                'created' => false,
-            ]);
+            if ($existing !== null) {
+                return response()->json([
+                    'id_pelanggan' => $existing->id_pelanggan,
+                    'nama_pelanggan' => $existing->nama_pelanggan,
+                    'no_hp' => $existing->no_hp,
+                    'alamat' => $existing->alamat,
+                    'created' => false,
+                ]);
+            }
         }
 
         $pelanggan = Pelanggan::create([

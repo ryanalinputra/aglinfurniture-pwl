@@ -34,7 +34,10 @@ class MasterSchemaFoundationTest extends TestCase
         $this->assertSame(['Owner', 'Kasir'], Role::values());
         $this->assertSame(['Lunas', 'DP'], JenisPembayaran::values());
         $this->assertSame(['Lunas', 'Belum Lunas'], StatusPembayaran::values());
-        $this->assertSame(['Belum Diambil', 'Sudah Diambil', 'Dikirim'], StatusBarang::values());
+        $this->assertSame(
+            ['Belum Diambil', 'Sudah Diambil', 'Belum Dikirim', 'Sedang Dikirim', 'Sudah Dikirim', 'Dikirim'],
+            StatusBarang::values()
+        );
         $this->assertSame(['Selesai', 'Dibatalkan'], StatusTransaksi::values());
         $this->assertSame(['Satuan', 'Paket'], TipeItem::values());
         $this->assertSame(['Cash', 'Transfer', 'Tempo'], MetodeBayar::values());
@@ -245,7 +248,7 @@ class MasterSchemaFoundationTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(1, User::query()->where('role', Role::Owner->value)->count());
-        $this->assertSame(3, Kategori::query()->count());
+        $this->assertSame(5, Kategori::query()->count());
 
         $supplier = Supplier::factory()->create();
         $pelanggan = Pelanggan::factory()->create();

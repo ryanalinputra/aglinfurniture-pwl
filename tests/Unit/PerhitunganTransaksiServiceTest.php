@@ -230,6 +230,17 @@ class PerhitunganTransaksiServiceTest extends TestCase
         $this->service->tentukanPembayaran('DP', '40000.00', '100000.00', null);
     }
 
+    public function test_pembayaran_bayar_nanti_nominal_nol_valid_sebagai_belum_lunas(): void
+    {
+        $hasil = $this->service->tentukanPembayaran('DP', '0.00', '200000.00', 7);
+
+        $this->assertFalse($hasil->isLunas());
+        $this->assertSame(JenisPembayaran::DP, $hasil->jenisPembayaran);
+        $this->assertSame(StatusPembayaran::BelumLunas, $hasil->statusPembayaran);
+        $this->assertSame('0.00', $hasil->nominalDibayar);
+        $this->assertSame('200000.00', $hasil->sisaPiutang);
+    }
+
     public function test_nominal_dp_nol_atau_melebihi_total_akhir_ditolak(): void
     {
         $this->expectException(PembayaranTidakValidException::class);

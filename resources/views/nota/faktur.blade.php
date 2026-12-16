@@ -224,8 +224,14 @@
             <td>Total Akhir</td>
             <td class="text-right">{{ Money::formatRupiah((string) $transaksi->total_akhir) }}</td>
         </tr>
+        @php
+            $labelMetodeBayar = $transaksi->jenis_pembayaran === \App\Enums\JenisPembayaran::DP
+                && bccomp((string) $transaksi->nominal_dibayar, '0', 2) === 0
+                ? 'Bayar Nanti'
+                : $transaksi->jenis_pembayaran->value;
+        @endphp
         <tr>
-            <td class="muted">Dibayar ({{ $transaksi->jenis_pembayaran->value }})</td>
+            <td class="muted">Dibayar ({{ $labelMetodeBayar }})</td>
             <td class="text-right bold">{{ Money::formatRupiah((string) $transaksi->nominal_dibayar) }}</td>
         </tr>
         <tr>

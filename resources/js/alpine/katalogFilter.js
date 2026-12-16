@@ -4,22 +4,21 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
         isOwner,
         jenis: 'Satuan',
         kategori: '',
-        tipe: '',
-        atribut: {
-            1: '',
-            2: '',
-            3: '',
-        },
         q: '',
         page: 1,
-        showAdvanced: false,
         loading: true,
         errorMessage: '',
         items: [],
+        allGroups: [],
+        totalProduk: 0,
+        totalVarian: 0,
+        groupsPerPage: 48,
+        selectedAttr1: null,
+        selectedAttr2: null,
         meta: {
             current_page: 1,
             last_page: 1,
-            per_page: 24,
+            per_page: 48,
             total: 0,
         },
         opsi: {
@@ -41,8 +40,6 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
             this.jenis = nextJenis;
             if (nextJenis === 'Paket') {
                 this.kategori = '';
-                this.tipe = '';
-                this.atribut = { 1: '', 2: '', 3: '' };
             }
             this.fetchCatalog(1);
         },
@@ -51,8 +48,6 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
             const nextVal = idKategori === null || idKategori === undefined ? '' : String(idKategori);
             if (this.kategori === nextVal) return;
             this.kategori = nextVal;
-            this.tipe = '';
-            this.atribut = { 1: '', 2: '', 3: '' };
             this.fetchCatalog(1);
         },
 
@@ -65,41 +60,152 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
         },
 
         hasActiveFilters() {
-            return (
-                this.kategori !== '' ||
-                this.tipe !== '' ||
-                this.q.trim() !== '' ||
-                this.atribut[1] !== '' ||
-                this.atribut[2] !== '' ||
-                this.atribut[3] !== ''
-            );
+            return this.kategori !== '' || this.q.trim() !== '';
         },
 
         resetFilters() {
             clearTimeout(this._debounceTimer);
             this.kategori = '';
-            this.tipe = '';
-            this.atribut = { 1: '', 2: '', 3: '' };
             this.q = '';
             window.dispatchEvent(new CustomEvent('katalog-sync-query', { detail: '' }));
             this.fetchCatalog(1);
         },
 
-        hasSelectedKategoriLabels() {
-            if (!this.kategori || this.jenis !== 'Satuan') return false;
-            return Boolean(this.opsi.labels[1] || this.opsi.labels[2] || this.opsi.labels[3]);
-        },
-
         openDetail(item) {
             this.selectedItem = item;
+
+            if (item?.jenis === 'Satuan' && Array.isArray(item.varian) && item.varian.length > 0) {
+                const first = item.varian.find((v) => Number(v.stok ?? 0) > 0) ?? item.varian[0];
+                this.selectedAttr1 = first.nilai_atribut_1 ?? null;
+                this.selectedAttr2 = first.nilai_atribut_2 ?? null;
+                return;
+            }
+
+            this.selectedAttr1 = null;
+            this.selectedAttr2 = null;
         },
 
         closeDetail() {
             this.selectedItem = null;
+            this.selectedAttr1 = null;
+            this.selectedAttr2 = null;
+        },
+
+        motifOptions() {
+            if (!this.selectedItem || !Array.isArray(this.selectedItem.varian)) return [];
+
+            return [...new Set(this.selectedItem.varian.map((v) => v.nilai_atribut_1).filter(Boolean))];
+        },
+
+        ukuranOptions() {
+            if (!this.selectedItem || !Array.isArray(this.selectedItem.varian)) return [];
+
+            return [...new Set(this.selectedItem.varian.map((v) => v.nilai_atribut_2).filter(Boolean))];
+        },
+
+        activeVariant() {
+            if (!this.selectedItem) return null;
+            const list = Array.isArray(this.selectedItem.varian) ? this.selectedItem.varian : [];
+            if (list.length === 0) return this.selectedItem;
+
+            return (
+                list.find(
+                    (v) =>
+                        (v.nilai_atribut_1 ?? null) === (this.selectedAttr1 ?? null) &&
+                        (v.nilai_atribut_2 ?? null) === (this.selectedAttr2 ?? null),
+                ) ??
+                list.find((v) => (v.nilai_atribut_1 ?? null) === (this.selectedAttr1 ?? null)) ??
+                list[0]
+            );
+        },
+
+        selectVariantAttr(slot, value) {
+            if (!this.selectedItem || !Array.isArray(this.selectedItem.varian)) return;
+            const list = this.selectedItem.varian;
+
+            if (slot === 1) {
+                this.selectedAttr1 = value;
+            } else {
+                this.selectedAttr2 = value;
+            }
+
+            const exact = list.find(
+                (v) =>
+                    (v.nilai_atribut_1 ?? null) === (this.selectedAttr1 ?? null) &&
+                    (v.nilai_atribut_2 ?? null) === (this.selectedAttr2 ?? null),
+            );
+
+            if (!exact) {
+                const candidates = list.filter((v) =>
+                    slot === 1
+                        ? (v.nilai_atribut_1 ?? null) === (value ?? null)
+                        : (v.nilai_atribut_2 ?? null) === (value ?? null),
+                );
+                const pick = candidates.find((v) => Number(v.stok ?? 0) > 0) ?? candidates[0];
+                if (pick) {
+                    this.selectedAttr1 = pick.nilai_atribut_1 ?? null;
+                    this.selectedAttr2 = pick.nilai_atribut_2 ?? null;
+                }
+            }
+        },
+
+        isAttrOptionOutOfStock(slot, value) {
+            if (!this.selectedItem || !Array.isArray(this.selectedItem.varian)) return false;
+            const list = this.selectedItem.varian;
+
+            const matchingBoth = list.filter((v) =>
+                slot === 1
+                    ? (v.nilai_atribut_1 ?? null) === value &&
+                      (!this.selectedAttr2 || (v.nilai_atribut_2 ?? null) === this.selectedAttr2)
+                    : (v.nilai_atribut_2 ?? null) === value &&
+                      (!this.selectedAttr1 || (v.nilai_atribut_1 ?? null) === this.selectedAttr1),
+            );
+
+            const targetSet =
+                matchingBoth.length > 0
+                    ? matchingBoth
+                    : list.filter((v) =>
+                          slot === 1
+                              ? (v.nilai_atribut_1 ?? null) === value
+                              : (v.nilai_atribut_2 ?? null) === value,
+                      );
+
+            return targetSet.length === 0 || targetSet.every((v) => Number(v.stok ?? 0) <= 0);
+        },
+
+        priceRangeText(item) {
+            if (!item) return '';
+            const list = Array.isArray(item.varian) && item.varian.length > 0 ? item.varian : [item];
+            const prices = list.map((v) => Number(v.harga_jual ?? 0));
+            const min = Math.min(...prices);
+            const max = Math.max(...prices);
+            const fmt = (n) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+
+            return min === max ? fmt(min) : `${fmt(min)} – ${fmt(max)}`;
+        },
+
+        sliceGroupedPage(targetPage) {
+            const total = this.allGroups.length;
+            const lastPage = Math.max(1, Math.ceil(total / this.groupsPerPage));
+            const page = Math.min(Math.max(1, targetPage), lastPage);
+            const offset = (page - 1) * this.groupsPerPage;
+
+            this.page = page;
+            this.items = this.allGroups.slice(offset, offset + this.groupsPerPage);
+            this.meta = {
+                current_page: page,
+                last_page: lastPage,
+                per_page: this.groupsPerPage,
+                total,
+            };
         },
 
         goToPage(targetPage) {
             if (targetPage < 1 || targetPage > this.meta.last_page || targetPage === this.meta.current_page) {
+                return;
+            }
+            if (this.jenis === 'Satuan') {
+                this.sliceGroupedPage(targetPage);
                 return;
             }
             this.fetchCatalog(targetPage);
@@ -117,24 +223,17 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
 
             const params = new URLSearchParams();
             params.set('jenis', this.jenis);
-            params.set('page', String(this.page));
+            params.set('page', this.jenis === 'Satuan' ? '1' : String(this.page));
+            if (this.jenis === 'Satuan') {
+                params.set('per_page', '500');
+            }
 
             if (this.q.trim() !== '') {
                 params.set('q', this.q.trim());
             }
 
-            if (this.jenis === 'Satuan') {
-                if (this.kategori !== '') {
-                    params.set('kategori', this.kategori);
-                    [1, 2, 3].forEach((slot) => {
-                        if (this.atribut[slot] !== '') {
-                            params.set(`atribut[${slot}]`, this.atribut[slot]);
-                        }
-                    });
-                }
-                if (this.tipe !== '') {
-                    params.set('tipe', this.tipe);
-                }
+            if (this.jenis === 'Satuan' && this.kategori !== '') {
+                params.set('kategori', this.kategori);
             }
 
             try {
@@ -152,8 +251,53 @@ export default function katalogFilter(dataUrl, initialOpsi = {}, isOwner = false
                 }
 
                 const payload = await response.json();
-                this.items = Array.isArray(payload.data) ? payload.data : [];
-                this.meta = payload.meta || this.meta;
+                const raw = Array.isArray(payload.data) ? payload.data : [];
+
+                if (this.jenis === 'Paket') {
+                    this.allGroups = [];
+                    this.items = raw;
+                    this.meta = payload.meta || this.meta;
+                    this.totalProduk = this.meta.total ?? raw.length;
+                    this.totalVarian = this.totalProduk;
+                } else {
+                    const grouped = new Map();
+                    for (const item of raw) {
+                        const key = `${item.id_kategori ?? 0}|${item.nama_barang}`;
+                        const attrLabels = { 1: 'Warna / Motif', 2: 'Ukuran', 3: 'Spesifikasi' };
+                        if (Array.isArray(item.atribut)) {
+                            for (const attr of item.atribut) {
+                                if (attr?.slot && attr?.label) {
+                                    attrLabels[attr.slot] = attr.label;
+                                }
+                            }
+                        }
+
+                        if (!grouped.has(key)) {
+                            grouped.set(key, {
+                                ...item,
+                                label_atribut_1: attrLabels[1],
+                                label_atribut_2: attrLabels[2],
+                                label_atribut_3: attrLabels[3],
+                                varian: [item],
+                                jumlah_varian: 1,
+                                total_stok: Number(item.stok ?? 0),
+                                habis: Number(item.stok ?? 0) <= 0,
+                            });
+                        } else {
+                            const entry = grouped.get(key);
+                            entry.varian.push(item);
+                            entry.jumlah_varian = entry.varian.length;
+                            entry.total_stok = entry.varian.reduce((sum, v) => sum + Number(v.stok ?? 0), 0);
+                            entry.habis = entry.varian.every((v) => Number(v.stok ?? 0) <= 0);
+                        }
+                    }
+
+                    this.allGroups = Array.from(grouped.values());
+                    this.totalProduk = this.allGroups.length;
+                    this.totalVarian = payload.meta?.total ?? raw.length;
+                    this.sliceGroupedPage(targetPage);
+                }
+
                 if (payload.filter_opsi) {
                     this.opsi = payload.filter_opsi;
                 }

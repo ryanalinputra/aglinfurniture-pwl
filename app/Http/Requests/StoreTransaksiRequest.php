@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Enums\JenisPembayaran;
+use App\Enums\StatusBarang;
 use App\Enums\TipeItem;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -30,6 +31,7 @@ class StoreTransaksiRequest extends FormRequest
             ],
             'jenis_pembayaran' => ['required', Rule::enum(JenisPembayaran::class)],
             'nominal_dibayar' => ['nullable', 'numeric', 'min:0'],
+            'status_barang' => ['nullable', Rule::enum(StatusBarang::class)],
             'catatan_bonus' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.tipe_item' => ['required', Rule::enum(TipeItem::class)],

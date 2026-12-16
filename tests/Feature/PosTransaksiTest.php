@@ -112,6 +112,35 @@ class PosTransaksiTest extends TestCase
             ]);
     }
 
+    public function test_quick_add_pelanggan_tanpa_no_hp_untuk_transaksi_lunas(): void
+    {
+        $resp = $this->actingAs($this->kasir)
+            ->postJson(route('pelanggan.quick-store'), [
+                'nama_pelanggan' => 'Agus Santoso',
+            ]);
+
+        $resp->assertCreated()
+            ->assertJson([
+                'nama_pelanggan' => 'Agus Santoso',
+                'no_hp' => null,
+                'created' => true,
+            ]);
+
+        $idPelanggan = $resp->json('id_pelanggan');
+
+        $this->assertDatabaseHas('pelanggan', [
+            'id_pelanggan' => $idPelanggan,
+            'nama_pelanggan' => 'Agus Santoso',
+            'no_hp' => null,
+        ]);
+
+        $this->assertDatabaseHas('activity_logs', [
+            'aksi' => 'PELANGGAN_QUICK_ADD',
+            'modul' => 'pelanggan',
+            'referensi_id' => (string) $idPelanggan,
+        ]);
+    }
+
     public function test_preview_pos_menghitung_total_tanpa_menulis_db_dan_tanpa_modal(): void
     {
         $barang = Barang::factory()->create([
@@ -527,5 +556,100 @@ class PosTransaksiTest extends TestCase
         $this->assertDatabaseCount('transaksi_penjualan', 1);
         $this->assertSame(8, $barang->fresh()->stok);
         $this->assertSame(1, ActivityLog::where('aksi', 'TRANSAKSI_BUAT')->count());
+    }
+
+    public function test_pesanan_dikirim_bayar_nanti_lalu_perbarui_status_dan_lunasi(): void
+    {
+        $barang = Barang::factory()->create([
+            'id_kategori' => $this->kategori->id_kategori,
+            'harga_modal' => '100000.00',
+            'harga_jual' => '250000.00',
+            'stok' => 5,
+        ]);
+        $pelanggan = Pelanggan::factory()->create();
+
+        // 1. Pesanan Dikirim dengan Bayar Nanti (nominal_dibayar = 0)
+        $resp = $this->actingAs($this->kasir)
+            ->postJson(route('pos.store'), [
+                'id_pelanggan' => $pelanggan->id_pelanggan,
+                'jenis_pembayaran' => 'DP',
+                'nominal_dibayar' => 0,
+                'status_barang' => StatusBarang::BelumDikirim->value,
+                'items' => [
+                    ['tipe_item' => 'Satuan', 'id_barang' => $barang->id_barang, 'jumlah' => 1, 'harga_deal' => 250000, 'is_bonus' => false],
+                ],
+            ]);
+
+        $resp->assertCreated()
+            ->assertJson([
+                'status_pembayaran' => 'Belum Lunas',
+                'status_barang' => 'Belum Dikirim',
+                'total_akhir' => '250000.00',
+                'sisa_piutang' => '250000.00',
+            ]);
+
+        $trx = TransaksiPenjualan::findOrFail($resp->json('id_transaksi'));
+        $this->assertSame('Diproses', $trx->statusTampilan());
+
+        // 2. Perbarui status pengiriman bertahap: Sedang Dikirim -> Sudah Dikirim
+        $this->actingAs($this->kasir)
+            ->patchJson(route('transaksi.status-barang', $trx), [
+                'status_barang' => StatusBarang::SedangDikirim->value,
+            ])
+            ->assertOk()
+            ->assertJson(['status_barang' => StatusBarang::SedangDikirim->value]);
+
+        $this->actingAs($this->kasir)
+            ->patchJson(route('transaksi.status-barang', $trx), [
+                'status_barang' => StatusBarang::SudahDikirim->value,
+            ])
+            ->assertOk()
+            ->assertJson(['status_barang' => StatusBarang::SudahDikirim->value]);
+
+        $this->assertSame(StatusBarang::SudahDikirim, $trx->fresh()->status_barang);
+        $this->assertSame('Diproses', $trx->fresh()->statusTampilan());
+
+        // 3. Setelah dikirim, catat pembayaran hingga Lunas -> baru tampil Selesai
+        $this->actingAs($this->kasir)
+            ->postJson(route('transaksi.pelunasan', $trx), [
+                'nominal_bayar' => 250000,
+            ])
+            ->assertOk()
+            ->assertJson([
+                'status_pembayaran' => 'Lunas',
+                'sisa_piutang' => '0.00',
+            ]);
+
+        $this->assertSame('Selesai', $trx->fresh()->statusTampilan());
+
+        // 4. Pesanan Diambil tersimpan Belum Diambil (Diproses) dan menjadi Selesai setelah Sudah Diambil
+        $respAmbil = $this->actingAs($this->kasir)
+            ->postJson(route('pos.store'), [
+                'id_pelanggan' => $pelanggan->id_pelanggan,
+                'jenis_pembayaran' => 'Lunas',
+                'nominal_dibayar' => 250000,
+                'status_barang' => StatusBarang::BelumDiambil->value,
+                'items' => [
+                    ['tipe_item' => 'Satuan', 'id_barang' => $barang->id_barang, 'jumlah' => 1, 'harga_deal' => 250000, 'is_bonus' => false],
+                ],
+            ]);
+
+        $respAmbil->assertCreated()
+            ->assertJson([
+                'status_pembayaran' => 'Lunas',
+                'status_barang' => 'Belum Diambil',
+            ]);
+
+        $trxAmbil = TransaksiPenjualan::findOrFail($respAmbil->json('id_transaksi'));
+        $this->assertSame('Diproses', $trxAmbil->statusTampilan());
+
+        $this->actingAs($this->kasir)
+            ->patchJson(route('transaksi.status-barang', $trxAmbil), [
+                'status_barang' => StatusBarang::SudahDiambil->value,
+            ])
+            ->assertOk()
+            ->assertJson(['status_barang' => StatusBarang::SudahDiambil->value]);
+
+        $this->assertSame('Selesai', $trxAmbil->fresh()->statusTampilan());
     }
 }

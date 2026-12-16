@@ -18,7 +18,7 @@
                     <h1 class="tabular font-mono text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
                         {{ $transaksi->no_faktur }}
                     </h1>
-                    <x-badge-status :status="$transaksi->status_transaksi" />
+                    <x-badge-status :status="$transaksi->statusTampilan()" />
                     <x-badge-status :status="$transaksi->status_pembayaran" />
                     <x-badge-status :status="$transaksi->status_barang" />
                 </div>
@@ -62,8 +62,15 @@
 
             <div class="rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4">
                 <h2 class="text-xs font-bold tracking-wide text-[var(--color-ink-secondary)] uppercase">Pembayaran</h2>
+                @php
+                    $isBayarNanti = $transaksi->jenis_pembayaran === \App\Enums\JenisPembayaran::DP
+                        && bccomp((string) $transaksi->nominal_dibayar, '0', 2) === 0;
+                @endphp
                 <p class="mt-1.5 text-sm font-bold text-[var(--color-ink-primary)]">
-                    Metode: {{ $transaksi->jenis_pembayaran->value }}
+                    Metode: {{ $isBayarNanti ? 'Bayar Nanti' : $transaksi->jenis_pembayaran->value }}
+                </p>
+                <p class="mt-0.5 text-xs text-[var(--color-ink-secondary)]">
+                    Pesanan: <strong class="text-[var(--color-ink-primary)]">{{ $transaksi->status_barang->isPengiriman() ? 'Dikirim ke Alamat' : 'Diambil di Toko' }}</strong>
                 </p>
                 <p class="tabular mt-0.5 text-xs text-[var(--color-ink-secondary)]">
                     Sudah Dibayar: <strong class="text-[var(--color-ink-primary)]">{{ Money::formatRupiah((string) $transaksi->nominal_dibayar) }}</strong>
@@ -172,32 +179,73 @@
         </div>
 
         @if (! $isOwner && $transaksi->isSelesai())
+            @php
+                $isBayarNanti = $transaksi->jenis_pembayaran === \App\Enums\JenisPembayaran::DP
+                    && bccomp((string) $transaksi->nominal_dibayar, '0', 2) === 0;
+                $opsiAlurPesanan = $transaksi->status_barang->isPengiriman()
+                    ? \App\Enums\StatusBarang::untukPengiriman()
+                    : \App\Enums\StatusBarang::untukPengambilan();
+            @endphp
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="surface p-4 space-y-3">
-                    @csrf
-                    @method('PATCH')
-                    <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Perbarui Status Barang</h3>
-                    <div class="flex items-center gap-2">
-                        <select name="status_barang" class="select h-9 flex-1 px-3 text-xs font-semibold">
-                            @foreach ($statusBarangList as $status)
-                                <option value="{{ $status->value }}" @selected($transaksi->status_barang === $status)>
-                                    {{ $status->value }}
-                                </option>
-                            @endforeach
-                        </select>
-                        <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
-                            Simpan Status
-                        </button>
+                <div class="surface p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Perbarui Status Pesanan</h3>
+                        <span class="rounded-full bg-[var(--color-surface-subtle)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--color-ink-secondary)]">
+                            {{ $transaksi->status_barang->metodeLabel() }}
+                        </span>
                     </div>
-                </form>
+
+                    <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="flex flex-wrap gap-2">
+                        @csrf
+                        @method('PATCH')
+                        @foreach ($opsiAlurPesanan as $opsi)
+                            @php($aktif = $transaksi->status_barang === $opsi)
+                            <button
+                                type="submit"
+                                name="status_barang"
+                                value="{{ $opsi->value }}"
+                                class="motion-press inline-flex h-9 items-center rounded-[10px] border px-3.5 text-xs font-semibold transition-colors active:scale-[0.97] {{ $aktif ? 'border-[var(--color-aglin-navy)] bg-[var(--color-aglin-navy)] text-white shadow-[var(--shadow-xs)]' : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]' }}"
+                            >
+                                {{ $opsi->value }}
+                            </button>
+                        @endforeach
+                    </form>
+
+                    <details class="pt-1">
+                        <summary class="cursor-pointer text-[11px] font-semibold text-[var(--color-ink-secondary)] hover:text-[var(--color-aglin-navy)]">
+                            Ganti metode ambil/kirim
+                        </summary>
+                        <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="mt-2 flex items-center gap-2">
+                            @csrf
+                            @method('PATCH')
+                            <select name="status_barang" class="select h-9 flex-1 px-3 text-xs font-semibold">
+                                @foreach ($statusBarangList as $status)
+                                    <option value="{{ $status->value }}" @selected($transaksi->status_barang === $status)>
+                                        {{ $status->value }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
+                                Simpan Status
+                            </button>
+                        </form>
+                    </details>
+                </div>
 
                 @if ($transaksi->bisaDilunasi())
                     <form method="POST" action="{{ route('transaksi.pelunasan', $transaksi) }}" class="surface p-4 space-y-3">
                         @csrf
-                        <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Pelunasan DP</h3>
+                        <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">
+                            {{ $isBayarNanti ? 'Catat Pembayaran (Bayar Nanti)' : 'Pelunasan DP' }}
+                        </h3>
                         <p class="tabular text-xs text-[var(--color-ink-secondary)]">
-                            Sisa piutang saat ini: <strong class="text-[var(--color-warning-text)]">{{ Money::formatRupiah((string) $transaksi->sisa_piutang) }}</strong>
+                            Sisa pembayaran saat ini: <strong class="text-[var(--color-warning-text)]">{{ Money::formatRupiah((string) $transaksi->sisa_piutang) }}</strong>
                         </p>
+                        @if ($transaksi->status_barang->isPengiriman() && $transaksi->status_barang !== \App\Enums\StatusBarang::SudahDikirim)
+                            <p class="text-[11px] text-[var(--color-ink-secondary)]">
+                                Setelah pesanan selesai dikirim, ubah status ke <strong>Sudah Dikirim</strong> lalu catat pembayaran di sini.
+                            </p>
+                        @endif
                         <div class="flex items-center gap-2">
                             <input
                                 type="number"
@@ -210,7 +258,7 @@
                                 class="input tabular h-9 flex-1 px-3 text-xs font-semibold"
                             >
                             <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
-                                Catat Pelunasan
+                                {{ $isBayarNanti ? 'Catat Pembayaran' : 'Catat Pelunasan' }}
                             </button>
                         </div>
                         @error('nominal_bayar')

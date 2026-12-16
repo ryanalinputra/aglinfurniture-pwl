@@ -176,6 +176,17 @@ final class ActivityLogPresenter
     private static function formatTransaksiBuat(array $data): string
     {
         $jenis = self::str($data, 'jenis_pembayaran', 'Lunas');
+        $nominalDibayarRaw = $data['nominal_dibayar'] ?? null;
+
+        if (
+            $jenis === 'DP'
+            && $nominalDibayarRaw !== null
+            && is_numeric((string) $nominalDibayarRaw)
+            && Money::isZero((string) $nominalDibayarRaw)
+        ) {
+            $jenis = 'Bayar Nanti';
+        }
+
         $status = self::str($data, 'status_pembayaran', 'Lunas');
         $totalAkhir = self::rupiah($data['total_akhir'] ?? '0');
         $sisaPiutangRaw = (string) ($data['sisa_piutang'] ?? '0');

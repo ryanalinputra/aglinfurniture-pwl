@@ -126,4 +126,26 @@ class TransaksiPenjualan extends Model
     {
         return $this->isSelesai();
     }
+
+    public function sudahTuntas(): bool
+    {
+        return $this->isSelesai()
+            && $this->status_pembayaran === StatusPembayaran::Lunas
+            && in_array($this->status_barang, [
+                StatusBarang::SudahDiambil,
+                StatusBarang::SudahDikirim,
+                StatusBarang::Dikirim,
+            ], true);
+    }
+
+    public function statusTampilan(): string
+    {
+        if ($this->isDibatalkan()) {
+            return StatusTransaksi::Dibatalkan->value;
+        }
+
+        return $this->sudahTuntas()
+            ? StatusTransaksi::Selesai->value
+            : 'Diproses';
+    }
 }

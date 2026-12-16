@@ -26,23 +26,12 @@
                     <x-lucide-x class="ui-icon size-3.5" stroke-width="2" />
                 </button>
             </div>
-
-            <button
-                type="button"
-                x-on:click="$dispatch('katalog-toggle-advanced')"
-                title="Filter Lanjutan"
-                class="topbar-circle-btn motion-press inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full border border-transparent bg-white text-[var(--color-ink-primary)] shadow-[var(--shadow-border)] transition-colors hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97]"
-                aria-label="Buka atau tutup filter lanjutan"
-            >
-                <x-lucide-sliders-vertical class="ui-icon size-4" stroke-width="1.8" />
-            </button>
         </div>
     </x-slot:topbarSearch>
 
     <div
         x-data="katalogFilter(@js(route('katalog.data')), @js($initialOpsi), @js($isOwner))"
         x-on:katalog-search.window="setQuery($event.detail)"
-        x-on:katalog-toggle-advanced.window="showAdvanced = !showAdvanced"
         x-on:keydown.escape.window="closeDetail()"
         class="space-y-4"
     >
@@ -52,8 +41,19 @@
                     Katalog Visual
                 </h2>
                 <p class="mt-1 text-sm text-[var(--color-ink-secondary)]">
-                    Menampilkan <span class="tabular font-semibold text-[var(--color-ink-primary)]" x-text="meta.total">0</span>
-                    <span x-text="jenis === 'Paket' ? 'paket bundling' : 'produk satuan'"></span>. Klik kartu untuk melihat detail varian dan stok.
+                    <template x-if="jenis === 'Satuan'">
+                        <span>
+                            Menampilkan <span class="tabular font-semibold text-[var(--color-ink-primary)]" x-text="totalProduk">0</span>
+                            produk (<span class="tabular font-semibold text-[var(--color-ink-primary)]" x-text="totalVarian">0</span> varian).
+                            Klik kartu untuk pilih motif, ukuran, dan cek stok.
+                        </span>
+                    </template>
+                    <template x-if="jenis === 'Paket'">
+                        <span>
+                            Menampilkan <span class="tabular font-semibold text-[var(--color-ink-primary)]" x-text="totalProduk">0</span>
+                            paket bundling. Klik kartu untuk melihat komponen dan stok.
+                        </span>
+                    </template>
                 </p>
             </div>
 
@@ -76,17 +76,6 @@
                         Paket Bundling
                     </button>
                 </div>
-
-                <button
-                    type="button"
-                    x-show="hasActiveFilters()"
-                    x-cloak
-                    x-on:click="resetFilters()"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3 pl-2.5 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] transition-colors hover:bg-[var(--color-surface-subtle)] active:scale-[0.97]"
-                >
-                    <x-lucide-rotate-cw class="ui-icon size-3.5" stroke-width="1.9" />
-                    Reset Filter
-                </button>
             </div>
         </div>
 
@@ -109,48 +98,6 @@
                     x-text="kat.nama_kategori"
                 ></button>
             </template>
-        </div>
-
-        <div
-            x-show="jenis === 'Satuan' && (showAdvanced || hasSelectedKategoriLabels())"
-            x-cloak
-            class="adv-filter-drawer rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4"
-        >
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <div>
-                    <label for="katalog_tipe" class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">
-                        Tipe Barang
-                    </label>
-                    <select
-                        id="katalog_tipe"
-                        x-model="tipe"
-                        x-on:change="fetchCatalog(1)"
-                        class="select h-[38px] w-full px-3 text-sm"
-                    >
-                        <option value="">Semua Tipe</option>
-                        <template x-for="t in opsi.tipe" :key="t">
-                            <option :value="t" x-text="t"></option>
-                        </template>
-                    </select>
-                </div>
-
-                <template x-for="slot in [1, 2, 3]" :key="slot">
-                    <div x-show="kategori !== '' && opsi.labels[slot]">
-                        <label :for="`katalog_attr_${slot}`" class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]" x-text="opsi.labels[slot]"></label>
-                        <select
-                            :id="`katalog_attr_${slot}`"
-                            x-model="atribut[slot]"
-                            x-on:change="fetchCatalog(1)"
-                            class="select h-[38px] w-full px-3 text-sm"
-                        >
-                            <option value="">Semua</option>
-                            <template x-for="opt in (opsi.atribut[slot] || [])" :key="opt">
-                                <option :value="opt" x-text="opt"></option>
-                            </template>
-                        </select>
-                    </div>
-                </template>
-            </div>
         </div>
 
         <div
@@ -187,7 +134,7 @@
                 Tidak ada produk yang cocok
             </h3>
             <p class="mt-1 max-w-md text-sm text-[var(--color-ink-secondary)]">
-                Coba ubah kata kunci pencarian, pilih kategori lain, atau reset filter aktif.
+                Coba ubah kata kunci pencarian atau pilih kategori lain.
             </p>
             <button
                 type="button"
@@ -196,7 +143,7 @@
                 class="motion-press mt-4 inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
             >
                 <x-lucide-rotate-cw class="ui-icon size-3.5" stroke-width="1.9" />
-                Reset Filter
+                Tampilkan Semua
             </button>
         </div>
 
@@ -210,7 +157,7 @@
                     type="button"
                     x-on:click="openDetail(item)"
                     :class="item.habis ? 'opacity-60' : ''"
-                    class="motion-lift motion-press product-card w-full rounded-[20px] border border-transparent bg-white p-2 text-left shadow-[var(--shadow-border)] transition duration-200 ease-[var(--ease-ui-out)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-border-hover)] active:scale-[0.975]"
+                    class="motion-lift motion-press product-card flex h-full w-full flex-col rounded-[20px] border border-transparent bg-white p-2 text-left shadow-[var(--shadow-border)] transition duration-200 ease-[var(--ease-ui-out)] hover:-translate-y-0.5 hover:shadow-[var(--shadow-border-hover)] active:scale-[0.975]"
                 >
                     <div class="aspect-[4/3] w-full overflow-hidden rounded-[12px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">
                         <template x-if="item.foto_url">
@@ -224,7 +171,7 @@
                         </template>
                     </div>
                     <div
-                        class="line-clamp-2 px-1.5 pt-2.5 pb-1.5 text-[0.9375rem] leading-[1.32] font-semibold text-[var(--color-ink-primary)]"
+                        class="px-1.5 pt-2.5 pb-1.5 text-[0.875rem] leading-[1.35] font-semibold break-words text-[var(--color-ink-primary)]"
                         x-text="item.nama_barang || item.nama_paket"
                     ></div>
                 </button>
@@ -306,10 +253,14 @@
                     <div class="space-y-4 p-6">
                     <div class="flex items-start gap-4">
                         <div class="flex h-[72px] w-[96px] shrink-0 items-center justify-center overflow-hidden rounded-[12px] bg-[var(--color-canvas-cloud)] outline outline-1 -outline-offset-1 outline-black/10">
-                            <template x-if="selectedItem.foto_url">
-                                <img :src="selectedItem.foto_url" :alt="selectedItem.nama_barang || selectedItem.nama_paket" class="h-full w-full object-cover">
+                            <template x-if="(selectedItem.jenis === 'Satuan' ? activeVariant()?.foto_url : selectedItem.foto_url) || selectedItem.foto_url">
+                                <img
+                                    :src="(selectedItem.jenis === 'Satuan' ? activeVariant()?.foto_url : selectedItem.foto_url) || selectedItem.foto_url"
+                                    :alt="selectedItem.nama_barang || selectedItem.nama_paket"
+                                    class="h-full w-full object-cover"
+                                >
                             </template>
-                            <template x-if="!selectedItem.foto_url">
+                            <template x-if="!((selectedItem.jenis === 'Satuan' ? activeVariant()?.foto_url : selectedItem.foto_url) || selectedItem.foto_url)">
                                 <x-lucide-box class="ui-icon size-7 text-[var(--color-ink-muted)]" stroke-width="1.6" />
                             </template>
                         </div>
@@ -318,38 +269,92 @@
                             <div class="text-base font-bold text-[var(--color-ink-primary)]" x-text="selectedItem.nama_barang || selectedItem.nama_paket"></div>
                             <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-secondary)]">
                                 <span x-show="selectedItem.kategori_nama" x-text="selectedItem.kategori_nama"></span>
-                                <span x-show="selectedItem.tipe_barang" x-text="`· ${selectedItem.tipe_barang}`"></span>
+                                <span x-show="selectedItem.jenis === 'Satuan'" class="tabular font-semibold text-[var(--color-aglin-navy)]" x-text="`· ${priceRangeText(selectedItem)}`"></span>
                                 <span x-show="selectedItem.jenis === 'Paket'">Paket Bundling</span>
                             </div>
                             <div class="mt-2 flex flex-wrap items-center gap-2">
-                                <span
-                                    class="tabular inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
-                                    :class="selectedItem.habis ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]' : 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success-text)]'"
-                                    x-text="selectedItem.habis ? '0 · Habis' : (selectedItem.jenis === 'Paket' ? `Stok efektif: ${selectedItem.stok_efektif} paket` : `Stok: ${selectedItem.stok} unit`)"
-                                ></span>
+                                <template x-if="selectedItem.jenis === 'Satuan'">
+                                    <span
+                                        class="tabular inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                                        :class="activeVariant()?.habis ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]' : 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success-text)]'"
+                                        x-text="activeVariant()?.habis ? '0 · Habis' : `Stok varian: ${activeVariant()?.stok ?? 0} unit`"
+                                    ></span>
+                                </template>
+                                <template x-if="selectedItem.jenis === 'Satuan' && selectedItem.jumlah_varian > 1">
+                                    <span class="tabular inline-flex items-center rounded-full border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-ink-secondary)]" x-text="`${selectedItem.jumlah_varian} varian · Total ${selectedItem.total_stok} unit`"></span>
+                                </template>
+                                <template x-if="selectedItem.jenis === 'Paket'">
+                                    <span
+                                        class="tabular inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold"
+                                        :class="selectedItem.habis ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-bg)] text-[var(--color-danger-text)]' : 'border-[var(--color-success-border)] bg-[var(--color-success-bg)] text-[var(--color-success-text)]'"
+                                        x-text="selectedItem.habis ? '0 · Habis' : `Stok efektif: ${selectedItem.stok_efektif} paket`"
+                                    ></span>
+                                </template>
                             </div>
                         </div>
                     </div>
 
+                    <template x-if="selectedItem.jenis === 'Satuan' && motifOptions().length > 0">
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold text-[var(--color-ink-secondary)]" x-text="selectedItem.label_atribut_1 || 'Warna / Motif'"></div>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="motif in motifOptions()" :key="motif">
+                                    <button
+                                        type="button"
+                                        x-on:click="selectVariantAttr(1, motif)"
+                                        :class="selectedAttr1 === motif
+                                            ? 'border-[var(--color-aglin-navy)] bg-[var(--color-aglin-navy)] text-white'
+                                            : (isAttrOptionOutOfStock(1, motif)
+                                                ? 'border-dashed border-[var(--color-border-strong)] bg-white text-[var(--color-ink-muted)] opacity-60 hover:opacity-90'
+                                                : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]')"
+                                        class="picker-chip motion-press inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors duration-150 active:scale-[0.97]"
+                                        x-text="motif"
+                                    ></button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
+                    <template x-if="selectedItem.jenis === 'Satuan' && ukuranOptions().length > 0">
+                        <div class="space-y-2">
+                            <div class="text-xs font-bold text-[var(--color-ink-secondary)]" x-text="selectedItem.label_atribut_2 || 'Ukuran'"></div>
+                            <div class="flex flex-wrap gap-2">
+                                <template x-for="ukuran in ukuranOptions()" :key="ukuran">
+                                    <button
+                                        type="button"
+                                        x-on:click="selectVariantAttr(2, ukuran)"
+                                        :class="selectedAttr2 === ukuran
+                                            ? 'border-[var(--color-aglin-navy)] bg-[var(--color-aglin-navy)] text-white'
+                                            : (isAttrOptionOutOfStock(2, ukuran)
+                                                ? 'border-dashed border-[var(--color-border-strong)] bg-white text-[var(--color-ink-muted)] opacity-60 hover:opacity-90'
+                                                : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]')"
+                                        class="picker-chip motion-press inline-flex h-8 items-center rounded-full border px-3 text-xs font-semibold transition-colors duration-150 active:scale-[0.97]"
+                                        x-text="ukuran"
+                                    ></button>
+                                </template>
+                            </div>
+                        </div>
+                    </template>
+
                     <div class="grid grid-cols-1 gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4 sm:grid-cols-2">
                         <div>
                             <div class="text-xs font-medium text-[var(--color-ink-muted)]" x-text="selectedItem.jenis === 'Paket' ? 'Harga Paket' : 'Harga Jual'"></div>
-                            <div class="tabular mt-0.5 text-lg font-bold text-[var(--color-ink-primary)]" x-text="selectedItem.harga_jual_formatted || selectedItem.harga_paket_formatted"></div>
+                            <div class="tabular mt-0.5 text-lg font-bold text-[var(--color-ink-primary)]" x-text="selectedItem.jenis === 'Satuan' ? (activeVariant()?.harga_jual_formatted || '') : selectedItem.harga_paket_formatted"></div>
                         </div>
 
                         @if ($isOwner)
                             <div>
                                 <div class="text-xs font-medium text-[var(--color-ink-muted)]" x-text="selectedItem.jenis === 'Paket' ? 'Total Modal Paket' : 'Harga Modal'"></div>
-                                <div class="tabular mt-0.5 text-lg font-bold text-[var(--color-ink-secondary)]" x-text="selectedItem.harga_modal_formatted || selectedItem.total_modal_formatted"></div>
+                                <div class="tabular mt-0.5 text-lg font-bold text-[var(--color-ink-secondary)]" x-text="selectedItem.jenis === 'Satuan' ? (activeVariant()?.harga_modal_formatted || '') : selectedItem.total_modal_formatted"></div>
                             </div>
                         @endif
                     </div>
 
-                    <template x-if="selectedItem.jenis === 'Satuan' && selectedItem.atribut && selectedItem.atribut.length > 0">
+                    <template x-if="selectedItem.jenis === 'Satuan' && activeVariant()?.atribut && activeVariant().atribut.length > 0">
                         <div class="space-y-1.5">
-                            <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Spesifikasi Atribut</div>
+                            <div class="text-xs font-semibold text-[var(--color-ink-secondary)]">Spesifikasi Varian Terpilih</div>
                             <div class="flex flex-wrap gap-1.5">
-                                <template x-for="attr in selectedItem.atribut" :key="attr.slot">
+                                <template x-for="attr in activeVariant().atribut" :key="attr.slot">
                                     <span class="inline-flex items-center rounded-[6px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] px-2.5 py-1 text-xs font-medium text-[var(--color-ink-primary)]">
                                         <span class="mr-1 text-[var(--color-ink-muted)]" x-text="`${attr.label}:`"></span>
                                         <span x-text="attr.nilai"></span>
@@ -378,8 +383,8 @@
                         </div>
                     </template>
 
-                    <template x-if="selectedItem.deskripsi">
-                        <p class="text-sm leading-relaxed text-[var(--color-ink-secondary)]" x-text="selectedItem.deskripsi"></p>
+                    <template x-if="(selectedItem.jenis === 'Satuan' ? activeVariant()?.deskripsi : selectedItem.deskripsi)">
+                        <p class="text-sm leading-relaxed text-[var(--color-ink-secondary)]" x-text="selectedItem.jenis === 'Satuan' ? activeVariant()?.deskripsi : selectedItem.deskripsi"></p>
                     </template>
                     </div>
                 </template>
