@@ -1,9 +1,369 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+  /* Fonts */
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Brand & Accent */
+  --color-aglin-navy: #1D3557;
+  --color-aglin-navy-hover: #152842;
+  --color-aglin-navy-active: #0F1E33;
+  --color-aglin-navy-soft: #E8EEF5;
+  --color-aglin-navy-border: #B8C9DF;
+  --color-aglin-orange: #E67824;
+
+  /* Surfaces & Borders */
+  --color-shell-mist: #EEF0F2;
+  --color-canvas-cloud: #F5F7FA;
+  --color-surface-pure: #FFFFFF;
+  --color-surface-subtle: #EAECEF;
+  --color-surface-muted: #DFE4EA;
+  --color-search-pill: #E2E6EA;
+  --color-cart-surface: #F6F8FA;
+  --color-cart-pill: #EFF2F6;
+  --color-cart-border: #E1E6EB;
+  --color-border-subtle: #E1E5E8;
+  --color-border-strong: #C5CDD2;
+
+  /* Inks */
+  --color-ink-primary: #141B24;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+
+  /* Semantic Statuses */
+  --color-success-text: #14633E;
+  --color-success-bg: #E7F6EE;
+  --color-success-border: #B7E4CC;
+  --color-toast-success: #10553B;
+
+  --color-warning-text: #9A4A06;
+  --color-warning-bg: #FEF4E6;
+  --color-warning-border: #F8D39E;
+  --color-warning-badge: #D97706;
+
+  --color-danger-text: #B41736;
+  --color-danger-bg: #FDECEF;
+  --color-danger-border: #F5BBC7;
+  --color-danger-row: #FFF5F6;
+  --color-toast-danger: #9C1530;
+
+  --color-info-text: #15517A;
+  --color-info-bg: #EAF4FB;
+  --color-info-border: #B9D9F0;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-card: 20px;
+  --radius-lg: 24px;
+  --radius-panel: 26px;
+
+  /* Layered Elevation Shadows */
+  --shadow-border:
+    0px 0px 0px 1px oklch(0 0 0 / 0.06),
+    0px 1px 2px -1px oklch(0 0 0 / 0.06),
+    0px 2px 4px 0px oklch(0 0 0 / 0.04);
+  --shadow-border-hover:
+    0px 0px 0px 1px oklch(0 0 0 / 0.10),
+    0px 4px 10px -2px oklch(0 0 0 / 0.08),
+    0px 2px 4px 0px oklch(0 0 0 / 0.05);
+  --shadow-xs: 0 1px 2px oklch(0 0 0 / 0.05);
+  --shadow-sm: 0 2px 6px oklch(0 0 0 / 0.06), 0 1px 2px oklch(0 0 0 / 0.04);
+  --shadow-md: 0 0 0 1px oklch(0 0 0 / 0.07), 0 16px 36px oklch(0 0 0 / 0.16), 0 3px 8px oklch(0 0 0 / 0.06);
+
+  /* Motion Curves & Durations */
+  --ease-ui-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ui-inout: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.45;
+    color: var(--color-ink-primary);
+    background-color: var(--color-shell-mist);
+    caret-color: var(--color-aglin-navy);
+  }
+
+  @media (max-width: 640px) {
+    body {
+      font-size: 0.875rem;
+    }
+  }
+
+  ::selection {
+    background-color: var(--color-aglin-navy-soft);
+    color: var(--color-aglin-navy);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px var(--color-aglin-navy);
+  }
+
+  .ui-icon {
+    flex-shrink: 0;
+    display: inline-block;
+    vertical-align: middle;
+  }
+
+  .ui-icon * {
+    vector-effect: non-scaling-stroke;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [x-cloak] {
+    display: none !important;
+  }
+}
+
+@layer components {
+  .workspace-card,
+  .surface,
+  .kpi-cell,
+  .product-card,
+  .pos-phone-cart {
+    border: 1px solid transparent;
+    background-color: var(--color-surface-pure);
+    box-shadow: var(--shadow-border);
+  }
+
+  .workspace-card,
+  .pos-phone-cart {
+    border-radius: var(--radius-panel);
+  }
+
+  @media (max-width: 640px) {
+    .workspace-card {
+      border-radius: 20px;
+    }
+  }
+
+  .surface,
+  .kpi-cell {
+    border-radius: var(--radius-md);
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .workspace-scroll-body,
+  .phone-cart-scroll,
+  .modal-dialog,
+  .pos-mobile-sheet {
+    overscroll-behavior: contain;
+  }
+
+  .pos-mobile-sheet {
+    transition: transform 300ms var(--ease-drawer);
+  }
+
+  /* Fix #1: AGLIN Navy focus ring on inputs (replaces legacy green alpha) */
+  .input,
+  .select,
+  .textarea,
+  .phone-input {
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface-pure);
+    color: var(--color-ink-primary);
+    transition: border-color 160ms var(--ease-ui-out), box-shadow 160ms var(--ease-ui-out);
+  }
+
+  .input:focus,
+  .select:focus,
+  .textarea:focus,
+  .phone-input:focus {
+    outline: none;
+    border-color: var(--color-aglin-navy);
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.14);
+  }
+
+  /* Fix #4: Neutral slate backdrop for modals and mobile drawer */
+  .modal-backdrop,
+  .drawer-overlay {
+    background-color: rgba(20, 27, 36, 0.52);
+    transition: opacity 150ms var(--ease-ui-out);
+  }
+
+  .modal-dialog {
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-md);
+    transition: transform 170ms var(--ease-ui-out), opacity 170ms var(--ease-ui-out);
+  }
+
+  /* Fix #5: Semantic token for warning nav dot */
+  .nav-rail-dot.is-warning {
+    background-color: var(--color-warning-badge);
+  }
+
+  /* Interruptible CSS toast transitions (no @keyframes) */
+  .toast-stack {
+    position: fixed;
+    top: 72px;
+    left: 16px;
+    right: 16px;
+    z-index: 60;
+    max-width: none;
+  }
+
+  @media (min-width: 640px) {
+    .toast-stack {
+      top: 76px;
+      left: auto;
+      right: 22px;
+      max-width: 380px;
+    }
+  }
+
+  .toast {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+    box-shadow: var(--shadow-md);
+    transition: transform 360ms var(--ease-ui-out), opacity 220ms ease;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  .toast.leaving {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+
+  .nav-drawer {
+    transition: transform 320ms var(--ease-drawer);
+  }
+
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--color-surface-subtle) 25%,
+      var(--color-canvas-cloud) 50%,
+      var(--color-surface-subtle) 75%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.35s linear infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: none) {
+  .motion-lift:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .input,
+  .select,
+  .phone-input {
+    min-height: 40px;
+    font-size: 0.875rem;
+  }
+
+  .textarea {
+    font-size: 0.875rem;
+  }
+
+  .surface table th,
+  .surface table td {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+/* Mencegah auto-zoom Safari iOS saat input mendapat fokus di perangkat sentuh iOS */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 640px) {
+    .input,
+    .select,
+    .textarea,
+    .phone-input {
+      font-size: 16px;
+      min-height: 44px;
+    }
+  }
+}
+
+/* Fix #6: Complete reduced-motion coverage without orphan selectors */
+@media (prefers-reduced-motion: reduce) {
+  .motion-press:active,
+  .motion-lift:hover,
+  .nav-rail-btn:active,
+  .rail-logout-btn:active,
+  .topbar-circle-btn:active,
+  .login-submit:active,
+  .product-card:active,
+  .phone-bonus-btn:active {
+    transform: none !important;
+  }
+
+  .motion-panel,
+  .modal-dialog,
+  .toast,
+  .toast.show,
+  .toast.leaving {
+    transform: none !important;
+  }
+
+  .nav-drawer,
+  .pos-mobile-sheet {
+    transition-duration: 1ms !important;
+  }
+
+  .skeleton-shimmer {
+    animation: none !important;
+  }
 }
