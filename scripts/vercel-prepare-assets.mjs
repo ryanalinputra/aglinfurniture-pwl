@@ -7,8 +7,8 @@ const __dirname = path.dirname(__filename);
 const projectRoot = path.resolve(__dirname, '..');
 
 const publicStoragePath = path.join(projectRoot, 'public', 'storage');
-const sourceProdukDir = path.join(projectRoot, 'database', 'seeders', 'assets', 'produk');
-const targetProdukDir = path.join(publicStoragePath, 'produk');
+const sourceAssetsRoot = path.join(projectRoot, 'database', 'seeders', 'assets');
+const assetFolders = ['produk', 'paket'];
 
 function toLaravelSlug(value) {
     return value
@@ -29,32 +29,41 @@ try {
     // Belum ada public/storage — lanjutkan pembuatan direktori statis untuk output Vercel.
 }
 
-if (!fs.existsSync(sourceProdukDir)) {
-    console.log('[vercel-prepare-assets] Direktori database/seeders/assets/produk tidak ditemukan; melewati.');
+if (!fs.existsSync(sourceAssetsRoot)) {
+    console.log('[vercel-prepare-assets] Direktori database/seeders/assets tidak ditemukan; melewati.');
     process.exit(0);
 }
 
-fs.mkdirSync(targetProdukDir, { recursive: true });
-
 let copiedCount = 0;
-for (const entry of fs.readdirSync(sourceProdukDir, { withFileTypes: true })) {
-    if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.png')) {
+
+for (const folder of assetFolders) {
+    const sourceDir = path.join(sourceAssetsRoot, folder);
+    if (!fs.existsSync(sourceDir)) {
         continue;
     }
 
-    const baseName = path.basename(entry.name, path.extname(entry.name));
-    const slugFilename = `aglin-${toLaravelSlug(baseName)}.png`;
-    fs.copyFileSync(
-        path.join(sourceProdukDir, entry.name),
-        path.join(targetProdukDir, slugFilename),
-    );
-    copiedCount += 1;
+    const targetDir = path.join(publicStoragePath, folder);
+    fs.mkdirSync(targetDir, { recursive: true });
+
+    for (const entry of fs.readdirSync(sourceDir, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.toLowerCase().endsWith('.png')) {
+            continue;
+        }
+
+        const baseName = path.basename(entry.name, path.extname(entry.name));
+        const slugFilename = `aglin-${toLaravelSlug(baseName)}.png`;
+        fs.copyFileSync(
+            path.join(sourceDir, entry.name),
+            path.join(targetDir, slugFilename),
+        );
+        copiedCount += 1;
+    }
 }
 
-console.log(`[vercel-prepare-assets] Menyalin ${copiedCount} aset foto produk ke public/storage/produk.`);
+console.log(`[vercel-prepare-assets] Menyalin ${copiedCount} aset foto produk & paket ke public/storage/.`);
 
 // Hapus aset sumber seeder hanya di container build Vercel agar tidak ikut masuk ke bundle fungsi PHP (>250MB).
 if (process.env.VERCEL === '1') {
-    fs.rmSync(path.join(projectRoot, 'database', 'seeders', 'assets'), { recursive: true, force: true });
+    fs.rmSync(sourceAssetsRoot, { recursive: true, force: true });
     console.log('[vercel-prepare-assets] Membersihkan database/seeders/assets dari bundle build Vercel.');
 }
