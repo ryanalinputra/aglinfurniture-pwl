@@ -8,6 +8,7 @@ $tmpStorageDirs = [
     '/tmp/storage/app/public',
     '/tmp/storage/fonts',
     '/tmp/storage/framework/cache/data',
+    '/tmp/storage/framework/cache/locks',
     '/tmp/storage/framework/sessions',
     '/tmp/storage/framework/views',
     '/tmp/storage/logs',
