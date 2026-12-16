@@ -52,3 +52,9 @@ for (const entry of fs.readdirSync(sourceProdukDir, { withFileTypes: true })) {
 }
 
 console.log(`[vercel-prepare-assets] Menyalin ${copiedCount} aset foto produk ke public/storage/produk.`);
+
+// Hapus aset sumber seeder hanya di container build Vercel agar tidak ikut masuk ke bundle fungsi PHP (>250MB).
+if (process.env.VERCEL === '1') {
+    fs.rmSync(path.join(projectRoot, 'database', 'seeders', 'assets'), { recursive: true, force: true });
+    console.log('[vercel-prepare-assets] Membersihkan database/seeders/assets dari bundle build Vercel.');
+}
