@@ -411,6 +411,25 @@ export function posCart(config = {}) {
             return formatRupiah(this.barisVarianTerpilih?.hargaJualSen ?? 0);
         },
 
+        get sisaStokVarianTerpilih() {
+            const baris = this.barisVarianTerpilih;
+            if (!baris) {
+                return 0;
+            }
+
+            return this.sisaStokTambahan({
+                tipeItem: baris.tipeItem,
+                idBarang: baris.idBarang,
+                idPaket: baris.idPaket,
+                stokTersedia: baris.stok,
+                komponen: baris.komponen,
+            });
+        },
+
+        get jumlahVarianDiKeranjang() {
+            return Math.max(0, this.stokVarianTerpilih - this.sisaStokVarianTerpilih);
+        },
+
         pilihVarian(atribut, nilai) {
             if (!['warna', 'ukuran', 'atribut3'].includes(atribut)) {
                 return;
@@ -432,23 +451,26 @@ export function posCart(config = {}) {
                 }
             }
 
-            const stok = this.stokVarianTerpilih;
-            if (stok > 0 && this.varian.jumlah > stok) {
-                this.varian.jumlah = stok;
+            const sisa = this.sisaStokVarianTerpilih;
+            if (sisa > 0 && this.varian.jumlah > sisa) {
+                this.varian.jumlah = sisa;
+            } else if (sisa <= 0) {
+                this.varian.jumlah = 1;
             }
         },
 
         tambahDariModal() {
             const baris = this.barisVarianTerpilih;
             const produk = this.varian.produk;
+            const sisa = this.sisaStokVarianTerpilih;
 
-            if (!baris || !produk) {
+            if (!baris || !produk || sisa <= 0) {
                 return;
             }
 
             const jumlah = Math.min(
                 Math.max(1, Number(this.varian.jumlah) || 1),
-                Math.max(1, baris.stok),
+                sisa,
             );
 
             if (baris.tipeItem === 'Paket' || produk.jenis === 'Paket') {
@@ -468,6 +490,7 @@ export function posCart(config = {}) {
                         }
                         : null,
                     stokTersedia: baris.stok,
+                    komponen: Array.isArray(baris.komponen) ? baris.komponen : [],
                 });
 
                 this.tutupVarian();
@@ -509,13 +532,103 @@ export function posCart(config = {}) {
                 jumlah: 1,
                 varian: null,
                 stokTersedia: Number(paket.stok_efektif ?? 0),
+                komponen: Array.isArray(paket.komponen) ? paket.komponen : [],
             });
         },
 
         // ---------------------------------------------------------------
-        // Keranjang
+        // Keranjang & Pengaman Batas Stok
         // ---------------------------------------------------------------
+        terpakaiBarangDiKeranjang(idBarang, kecualiKunci = null) {
+            if (idBarang === null || idBarang === undefined) {
+                return 0;
+            }
+
+            return this.items.reduce((total, row) => {
+                if (kecualiKunci !== null && row.kunci === kecualiKunci) {
+                    return total;
+                }
+
+                if (row.tipeItem === 'Satuan' && String(row.idBarang) === String(idBarang)) {
+                    return total + Number(row.jumlah || 0);
+                }
+
+                if (row.tipeItem === 'Paket' && Array.isArray(row.komponen)) {
+                    const qtyDalamPaket = row.komponen.reduce((sub, komp) => {
+                        if (String(komp.id_barang) !== String(idBarang)) {
+                            return sub;
+                        }
+
+                        return sub + Math.max(1, Number(komp.jumlah_item ?? 1));
+                    }, 0);
+
+                    return total + (Number(row.jumlah || 0) * qtyDalamPaket);
+                }
+
+                return total;
+            }, 0);
+        },
+
+        terpakaiPaketDiKeranjang(idPaket, kecualiKunci = null) {
+            if (idPaket === null || idPaket === undefined) {
+                return 0;
+            }
+
+            return this.items.reduce((total, row) => {
+                if (kecualiKunci !== null && row.kunci === kecualiKunci) {
+                    return total;
+                }
+
+                if (row.tipeItem === 'Paket' && String(row.idPaket) === String(idPaket)) {
+                    return total + Number(row.jumlah || 0);
+                }
+
+                return total;
+            }, 0);
+        },
+
+        sisaStokTambahan(item, kecualiKunci = null) {
+            const stok = Math.max(0, Number(item?.stokTersedia ?? item?.stok ?? 0));
+            if (stok <= 0) {
+                return 0;
+            }
+
+            if (item?.tipeItem === 'Paket') {
+                let batas = Math.max(0, stok - this.terpakaiPaketDiKeranjang(item.idPaket, kecualiKunci));
+
+                if (Array.isArray(item.komponen) && item.komponen.length > 0) {
+                    for (const komp of item.komponen) {
+                        const qtyPerPaket = Math.max(1, Number(komp.jumlah_item ?? 1));
+                        const sisaKomp = Math.max(
+                            0,
+                            Number(komp.stok_barang ?? 0) - this.terpakaiBarangDiKeranjang(komp.id_barang, kecualiKunci),
+                        );
+                        batas = Math.min(batas, Math.floor(sisaKomp / qtyPerPaket));
+                    }
+                }
+
+                return Math.max(0, batas);
+            }
+
+            return Math.max(0, stok - this.terpakaiBarangDiKeranjang(item?.idBarang, kecualiKunci));
+        },
+
+        maksJumlahItem(item) {
+            return this.sisaStokTambahan(item, item?.kunci ?? null);
+        },
+
+        bisaTambahJumlah(item) {
+            return Number(item?.jumlah || 0) < this.maksJumlahItem(item);
+        },
+
         tambahItem(item) {
+            const sisa = this.sisaStokTambahan(item);
+            if (sisa <= 0) {
+                return;
+            }
+
+            const tambahQty = Math.min(Math.max(1, Number(item.jumlah) || 1), sisa);
+
             const kunci = [
                 item.tipeItem,
                 item.idBarang ?? item.idPaket,
@@ -528,7 +641,10 @@ export function posCart(config = {}) {
             const ada = this.items.find((baris) => baris.kunci === kunci);
 
             if (ada) {
-                ada.jumlah += item.jumlah;
+                ada.jumlah += tambahQty;
+                ada.stokTersedia = Number(item.stokTersedia ?? ada.stokTersedia ?? 0);
+                this.pesanError = '';
+                this.terapkanDiskon();
 
                 return;
             }
@@ -546,26 +662,39 @@ export function posCart(config = {}) {
                 varian: item.varian ?? null,
                 hargaNormalSen: Math.max(0, Math.round(Number(item.hargaNormalSen) || 0)),
                 hargaDealSen: Math.max(0, Math.round(Number(item.hargaNormalSen) || 0)),
-                jumlah: Math.max(1, Number(item.jumlah) || 1),
+                jumlah: tambahQty,
                 isBonus: Boolean(item.isBonus),
                 stokTersedia: Number(item.stokTersedia ?? 0),
+                komponen: Array.isArray(item.komponen) ? item.komponen : [],
             });
 
+            this.pesanError = '';
             this.terapkanDiskon();
         },
 
         ubahJumlah(item, selisih) {
-            item.jumlah = Math.max(1, item.jumlah + selisih);
+            const maks = Math.max(1, this.maksJumlahItem(item));
+
+            if (selisih > 0) {
+                item.jumlah = Math.min(maks, item.jumlah + selisih);
+            } else {
+                item.jumlah = Math.max(1, item.jumlah + selisih);
+            }
+
+            this.pesanError = '';
             this.terapkanDiskon();
         },
 
         setJumlah(item, nilai) {
-            item.jumlah = Math.max(1, Number(nilai) || 1);
+            const maks = Math.max(1, this.maksJumlahItem(item));
+            item.jumlah = Math.min(maks, Math.max(1, Number(nilai) || 1));
+            this.pesanError = '';
             this.terapkanDiskon();
         },
 
         hapusItem(kunci) {
             this.items = this.items.filter((item) => item.kunci !== kunci);
+            this.pesanError = '';
             this.terapkanDiskon();
         },
 
