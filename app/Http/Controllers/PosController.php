@@ -9,14 +9,17 @@ use App\Exceptions\StokTidakCukupException;
 use App\Http\Requests\StoreTransaksiRequest;
 use App\Models\Barang;
 use App\Models\PaketBundling;
+use App\Models\TransaksiPenjualan;
 use App\Services\KatalogService;
 use App\Services\Penjualan\BarisHitung;
 use App\Services\Penjualan\PenjualanService;
 use App\Services\Penjualan\PerhitunganTransaksiService;
 use App\Support\Money;
+use App\Support\QueryFilter;
 use DomainException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 use InvalidArgumentException;
 
@@ -30,6 +33,8 @@ class PosController extends Controller
 
     public function index(): View
     {
+        Gate::authorize('create', TransaksiPenjualan::class);
+
         return view('kasir.pos.index', [
             'initialOpsi' => $this->katalogService->opsiFilter(),
             'urls' => [
@@ -46,6 +51,8 @@ class PosController extends Controller
      */
     public function preview(StoreTransaksiRequest $request): JsonResponse
     {
+        Gate::authorize('create', TransaksiPenjualan::class);
+
         $validated = $request->validated();
         $items = $validated['items'];
 
@@ -92,16 +99,17 @@ class PosController extends Controller
                 $lines[] = [
                     'jumlah' => (int) $item['jumlah'],
                     'harga_normal' => $hargaNormal,
-                    'harga_deal' => $isBonus ? '0.00' : Money::normalize((string) $item['harga_deal']),
+                    'harga_deal' => $isBonus ? '0.00' : Money::normalize(QueryFilter::normalizeDecimalString($item['harga_deal'])),
                     'harga_modal_satuan' => '0.00',
                     'is_bonus' => $isBonus,
                 ];
             }
 
             $hasil = $this->perhitunganService->hitung($lines);
+            $nominalInput = $validated['nominal_dibayar'] ?? null;
             $pembayaran = $this->perhitunganService->tentukanPembayaran(
                 jenisPembayaran: (string) $validated['jenis_pembayaran'],
-                nominalDibayar: $validated['nominal_dibayar'] ?? null,
+                nominalDibayar: $nominalInput !== null && $nominalInput !== '' ? QueryFilter::normalizeDecimalString($nominalInput) : null,
                 totalAkhir: $hasil->totalAkhir,
                 idPelanggan: isset($validated['id_pelanggan']) ? (int) $validated['id_pelanggan'] : null,
             );
@@ -140,6 +148,8 @@ class PosController extends Controller
 
     public function store(StoreTransaksiRequest $request): JsonResponse|RedirectResponse
     {
+        Gate::authorize('create', TransaksiPenjualan::class);
+
         $validated = $request->validated();
 
         try {

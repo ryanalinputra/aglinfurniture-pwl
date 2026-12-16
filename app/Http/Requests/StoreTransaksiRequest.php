@@ -5,6 +5,8 @@ namespace App\Http\Requests;
 use App\Enums\JenisPembayaran;
 use App\Enums\StatusBarang;
 use App\Enums\TipeItem;
+use App\Support\Money;
+use App\Support\QueryFilter;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -30,8 +32,8 @@ class StoreTransaksiRequest extends FormRequest
                 'required_if:jenis_pembayaran,'.JenisPembayaran::DP->value,
             ],
             'jenis_pembayaran' => ['required', Rule::enum(JenisPembayaran::class)],
-            'nominal_dibayar' => ['nullable', 'numeric', 'min:0'],
-            'status_barang' => ['nullable', Rule::enum(StatusBarang::class)],
+            'nominal_dibayar' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
+            'status_barang' => ['nullable', Rule::in(array_column(StatusBarang::opsiUi(), 'value'))],
             'catatan_bonus' => ['nullable', 'string', 'max:500'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.tipe_item' => ['required', Rule::enum(TipeItem::class)],
@@ -49,8 +51,8 @@ class StoreTransaksiRequest extends FormRequest
                 'required_if:items.*.tipe_item,'.TipeItem::Paket->value,
                 'prohibited_if:items.*.tipe_item,'.TipeItem::Satuan->value,
             ],
-            'items.*.jumlah' => ['required', 'integer', 'min:1'],
-            'items.*.harga_deal' => ['nullable', 'numeric', 'min:0'],
+            'items.*.jumlah' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'items.*.harga_deal' => ['nullable', 'numeric', 'min:0', 'max:9999999999999.99', 'decimal:0,2'],
             'items.*.is_bonus' => ['nullable', 'boolean'],
         ];
     }
@@ -100,6 +102,18 @@ class StoreTransaksiRequest extends FormRequest
                         "items.{$index}.harga_deal",
                         'Harga deal wajib diisi untuk item non-bonus.'
                     );
+
+                    continue;
+                }
+
+                if (is_numeric($item['harga_deal'])) {
+                    $normalizedDeal = QueryFilter::normalizeDecimalString($item['harga_deal']);
+                    if (preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $normalizedDeal) === 1 && Money::isZero($normalizedDeal)) {
+                        $validator->errors()->add(
+                            "items.{$index}.harga_deal",
+                            'Item dengan harga deal Rp 0 harus ditandai sebagai Bonus dan disertai catatan bonus.'
+                        );
+                    }
                 }
             }
 

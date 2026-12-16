@@ -23,9 +23,8 @@ class TransaksiPenjualan extends Model
     protected $primaryKey = 'id_transaksi';
 
     /**
-     * Kolom turunan (total_*, nominal_dibayar, sisa_piutang, status_*) hanya
-     * diisi oleh PenjualanService dari hasil PerhitunganTransaksiService,
-     * bukan dari input klien.
+     * Kolom turunan (total_*, sisa_piutang) hanya diisi oleh PenjualanService
+     * dari hasil PerhitunganTransaksiService, bukan dari input klien.
      *
      * @var list<string>
      */
@@ -85,16 +84,6 @@ class TransaksiPenjualan extends Model
     {
         return $this->hasMany(DetailPenjualan::class, 'id_transaksi', 'id_transaksi')
             ->orderBy('id_detail');
-    }
-
-    public function scopeSelesai(Builder $query): Builder
-    {
-        return $query->where('status_transaksi', StatusTransaksi::Selesai->value);
-    }
-
-    public function scopeDibatalkan(Builder $query): Builder
-    {
-        return $query->where('status_transaksi', StatusTransaksi::Dibatalkan->value);
     }
 
     public function scopeBelumLunas(Builder $query): Builder

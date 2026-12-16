@@ -85,7 +85,11 @@ class PaketService
 
         try {
             $updated = DB::transaction(function () use ($actor, $paket, $data, $uploadedPath, &$oldPhotoPath): PaketBundling {
-                $paket->refresh();
+                /** @var PaketBundling $paket */
+                $paket = PaketBundling::query()
+                    ->whereKey($paket->id_paket)
+                    ->lockForUpdate()
+                    ->firstOrFail();
                 $paket->load('detailPaket');
 
                 $komposisiLama = $this->canonicalDetailMap($paket);
@@ -201,7 +205,11 @@ class PaketService
         $photoToDelete = null;
 
         DB::transaction(function () use ($actor, $paket, &$photoToDelete): void {
-            $paket->refresh();
+            /** @var PaketBundling $paket */
+            $paket = PaketBundling::query()
+                ->whereKey($paket->id_paket)
+                ->lockForUpdate()
+                ->firstOrFail();
 
             if ($paket->sudahPernahTerjual()) {
                 throw ValidationException::withMessages([
@@ -251,6 +259,12 @@ class PaketService
 
         ksort($map);
 
+        if ($map === []) {
+            throw ValidationException::withMessages([
+                'items' => 'Paket bundling harus memuat minimal satu barang komponen yang valid.',
+            ]);
+        }
+
         return $map;
     }
 
@@ -266,6 +280,12 @@ class PaketService
         }
 
         ksort($map);
+
+        if ($map === []) {
+            throw ValidationException::withMessages([
+                'items' => 'Paket bundling harus memuat minimal satu barang komponen yang valid.',
+            ]);
+        }
 
         return $map;
     }

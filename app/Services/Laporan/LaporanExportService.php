@@ -9,6 +9,7 @@ use App\Services\ActivityLogService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfInstance;
 use DomainException;
+use Illuminate\Auth\Access\AuthorizationException;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -26,6 +27,8 @@ class LaporanExportService
         ?string $sampai = null,
         ?string $ipAddress = null,
     ): DomPdfInstance {
+        $this->ensureOwner($owner);
+
         $jumlahBaris = $this->laporanService->hitungJumlahFaktur($dari, $sampai);
 
         if ($jumlahBaris > self::MAX_PDF_ROWS) {
@@ -36,6 +39,16 @@ class LaporanExportService
 
         $rekap = $this->laporanService->rekapPeriode($dari, $sampai);
         $faktur = $this->laporanService->queryRincianFaktur($dari, $sampai)->get();
+
+        $pdf = Pdf::loadView('owner.laporan.pdf', [
+            'rekap' => $rekap,
+            'faktur' => $faktur,
+            'dari' => $dari,
+            'sampai' => $sampai,
+        ])->setPaper('a4', 'portrait');
+
+        // Render PDF lebih dulu agar kegagalan rendering tidak tercatat sebagai ekspor berhasil.
+        $pdf->output();
 
         ActivityLogService::catat(
             aksi: 'LAPORAN_EKSPOR',
@@ -51,12 +64,7 @@ class LaporanExportService
             ipAddress: $ipAddress,
         );
 
-        return Pdf::loadView('owner.laporan.pdf', [
-            'rekap' => $rekap,
-            'faktur' => $faktur,
-            'dari' => $dari,
-            'sampai' => $sampai,
-        ])->setPaper('a4', 'portrait');
+        return $pdf;
     }
 
     public function eksporExcel(
@@ -66,10 +74,18 @@ class LaporanExportService
         ?string $sampai = null,
         ?string $ipAddress = null,
     ): BinaryFileResponse {
+        $this->ensureOwner($owner);
+
         $isPiutang = $jenis === 'piutang';
         $filename = $isPiutang
             ? 'laporan-piutang-'.now()->format('Ymd-His').'.xlsx'
             : 'laporan-penjualan-'.now()->format('Ymd-His').'.xlsx';
+
+        $export = $isPiutang
+            ? new PiutangExport
+            : new RekapPenjualanExport($dari, $sampai);
+
+        $response = Excel::download($export, $filename);
 
         ActivityLogService::catat(
             aksi: 'LAPORAN_EKSPOR',
@@ -85,10 +101,13 @@ class LaporanExportService
             ipAddress: $ipAddress,
         );
 
-        $export = $isPiutang
-            ? new PiutangExport
-            : new RekapPenjualanExport($dari, $sampai);
+        return $response;
+    }
 
-        return Excel::download($export, $filename);
+    private function ensureOwner(User $actor): void
+    {
+        if (! $actor->isOwner()) {
+            throw new AuthorizationException('Hanya Owner yang berwenang mengekspor laporan.');
+        }
     }
 }

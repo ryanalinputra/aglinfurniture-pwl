@@ -168,6 +168,14 @@ class AglinPaketBundlingSeeder extends Seeder
         }
 
         foreach ($paketList as $item) {
+            $existing = PaketBundling::query()
+                ->where('nama_paket', $item['nama_paket'])
+                ->first();
+
+            if ($existing !== null && $existing->sudahPernahTerjual()) {
+                continue;
+            }
+
             $fotoPath = $this->salinFoto($item['file']);
 
             $paket = PaketBundling::query()->updateOrCreate(
@@ -179,10 +187,6 @@ class AglinPaketBundlingSeeder extends Seeder
                     'deskripsi' => $item['deskripsi'],
                 ]
             );
-
-            if ($paket->sudahPernahTerjual()) {
-                continue;
-            }
 
             $komponenIds = [];
 

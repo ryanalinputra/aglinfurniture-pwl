@@ -13,7 +13,7 @@
             </div>
         </div>
 
-        <form method="GET" action="{{ route('transaksi.index') }}" class="grid grid-cols-1 gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4 sm:grid-cols-2 lg:grid-cols-6">
+        <form method="GET" action="{{ route('transaksi.index') }}" class="grid grid-cols-1 gap-3 rounded-[16px] border border-[var(--color-border-subtle)] bg-[var(--color-canvas-cloud)] p-4 sm:grid-cols-2 lg:grid-cols-7">
             <div class="lg:col-span-2">
                 <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Cari Faktur / Pelanggan</label>
                 <input
@@ -31,6 +31,18 @@
                     <option value="">Semua</option>
                     @foreach ($statusPembayaranList as $status)
                         <option value="{{ $status->value }}" @selected($filter['status_pembayaran'] === $status->value)>
+                            {{ $status->value }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label class="mb-1 block text-xs font-semibold text-[var(--color-ink-secondary)]">Status Faktur</label>
+                <select name="status_transaksi" class="select h-10 w-full px-2.5 text-sm sm:h-9 sm:text-xs">
+                    <option value="">Semua</option>
+                    @foreach ($statusTransaksiList as $status)
+                        <option value="{{ $status->value }}" @selected($filter['status_transaksi'] === $status->value)>
                             {{ $status->value }}
                         </option>
                     @endforeach

@@ -8,6 +8,7 @@ use App\Http\Requests\PelunasanRequest;
 use App\Models\TransaksiPenjualan;
 use App\Services\Penjualan\PenjualanService;
 use App\Support\Money;
+use App\Support\QueryFilter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use InvalidArgumentException;
@@ -24,7 +25,7 @@ class PelunasanController extends Controller
             $updated = $this->penjualanService->prosesPelunasanDP(
                 transaksi: $transaksi,
                 kasir: $request->user(),
-                nominalBayar: $request->validated('nominal_bayar'),
+                nominalBayar: QueryFilter::normalizeDecimalString($request->validated('nominal_bayar')),
                 ipAddress: $request->ip(),
             );
         } catch (TransaksiSudahDibatalkanException|PembayaranTidakValidException|InvalidArgumentException $exception) {

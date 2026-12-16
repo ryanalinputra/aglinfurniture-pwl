@@ -12,6 +12,8 @@ class AuthService
 {
     public const GENERIC_LOGIN_ERROR = 'Username atau kata sandi tidak valid.';
 
+    private const DUMMY_BCRYPT_HASH = '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi';
+
     public function attempt(string $username, string $password): ?User
     {
         $normalizedUsername = trim($username);
@@ -20,7 +22,12 @@ class AuthService
             ->where('username', $normalizedUsername)
             ->first();
 
-        if ($user === null || ! $user->status_aktif || ! Hash::check($password, $user->password)) {
+        $passwordMatches = Hash::check(
+            $password,
+            $user?->password ?? self::DUMMY_BCRYPT_HASH,
+        );
+
+        if ($user === null || ! $user->status_aktif || ! $passwordMatches) {
             $alasan = match (true) {
                 $user === null => 'akun_tidak_ditemukan',
                 ! $user->status_aktif => 'akun_nonaktif',
@@ -47,17 +54,21 @@ class AuthService
 
         Auth::login($user, false);
 
-        ActivityLogService::catat(
-            'LOGIN',
-            'auth',
-            (string) $user->id_user,
-            [
-                'username' => $user->username,
-                'nama_lengkap' => $user->nama_lengkap,
-                'role' => $user->cekRole(),
-            ],
-            $user->id_user,
-        );
+        try {
+            ActivityLogService::catat(
+                'LOGIN',
+                'auth',
+                (string) $user->id_user,
+                [
+                    'username' => $user->username,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'role' => $user->cekRole(),
+                ],
+                $user->id_user,
+            );
+        } catch (Throwable) {
+            // Best-effort: kegagalan tulis log tidak boleh menghalangi regenerasi session di controller
+        }
 
         return $user;
     }

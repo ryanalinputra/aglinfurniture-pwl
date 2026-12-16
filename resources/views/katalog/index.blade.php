@@ -30,7 +30,7 @@
     </x-slot:topbarSearch>
 
     <div
-        x-data="katalogFilter(@js(route('katalog.data')), @js($initialOpsi), @js($isOwner))"
+        x-data="katalogFilter(@js(route('katalog.data')), @js($initialOpsi))"
         x-on:katalog-search.window="setQuery($event.detail)"
         x-on:keydown.escape.window="closeDetail()"
         class="space-y-4"

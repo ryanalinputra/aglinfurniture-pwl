@@ -193,7 +193,7 @@
                                                 data-nota="{{ $hutang->no_nota_beli }}"
                                                 data-supplier="{{ $hutang->supplier?->nama_supplier ?? '-' }}"
                                                 data-sisa-formatted="{{ Money::formatRupiah($hutang->sisa_hutang) }}"
-                                                data-sisa-raw="{{ Money::roundHalfUp((string) $hutang->sisa_hutang, 0) }}"
+                                                data-sisa-raw="{{ rtrim(rtrim(Money::normalize((string) $hutang->sisa_hutang), '0'), '.') }}"
                                                 x-on:click="openPelunasan($el)"
                                                 class="motion-press inline-flex h-8 items-center gap-1 rounded-[10px] bg-[var(--color-aglin-navy)] px-2.5 text-xs font-semibold text-white hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
                                             >
@@ -249,8 +249,8 @@
                             id="hutang_nominal"
                             name="nominal"
                             x-model="lunasiNominal"
-                            min="1"
-                            step="100"
+                            min="0.01"
+                            step="0.01"
                             required
                             class="input tabular h-[38px] w-full pl-[34px] pr-3 text-sm"
                         >

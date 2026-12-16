@@ -14,8 +14,8 @@
 
 <div
     x-data="{ open: false }"
-    x-on:open-modal.window="if ($event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = true"
-    x-on:close-modal.window="if (! $event.detail || $event.detail === '{{ $name }}' || $event.detail?.name === '{{ $name }}') open = false"
+    x-on:open-modal.window="if ($event.detail === @js($name) || $event.detail?.name === @js($name)) open = true"
+    x-on:close-modal.window="if (! $event.detail || $event.detail === @js($name) || $event.detail?.name === @js($name)) open = false"
     x-on:keydown.escape.window="open = false"
     x-show="open"
     x-cloak

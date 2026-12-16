@@ -19,7 +19,7 @@
                 ['route' => 'owner.kategori.index', 'match' => 'owner.kategori.*', 'label' => 'Kategori', 'title' => 'Kategori Produk', 'icon' => 'tag'],
                 ['route' => 'owner.barang.index', 'match' => 'owner.barang.*', 'label' => 'Daftar Barang', 'title' => 'Daftar Barang', 'icon' => 'box'],
                 ['route' => 'owner.paket.index', 'match' => 'owner.paket.*', 'label' => 'Paket Bundling', 'title' => 'Paket Bundling', 'icon' => 'layers'],
-                ['route' => 'owner.supplier.index', 'match' => 'owner.supplier.*', 'label' => 'Supplier', 'title' => 'Data Supplier', 'icon' => 'users'],
+                ['route' => 'owner.supplier.index', 'match' => 'owner.supplier.*', 'label' => 'Supplier', 'title' => 'Data Supplier', 'icon' => 'truck'],
                 ['route' => 'owner.pelanggan.index', 'match' => 'owner.pelanggan.*', 'label' => 'Pelanggan', 'title' => 'Data Pelanggan', 'icon' => 'users'],
                 ['route' => 'owner.users.index', 'match' => 'owner.users.*', 'label' => 'Pengguna', 'title' => 'Manajemen Pengguna', 'icon' => 'shield'],
             ],

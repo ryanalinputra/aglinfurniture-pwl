@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\KategoriRequest;
 use App\Models\Kategori;
 use App\Services\Master\KategoriService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -19,16 +20,17 @@ class KategoriController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
+        $q = QueryFilter::scalarString($request, 'q');
+        $like = QueryFilter::escapeLike($q);
 
         $kategori = Kategori::query()
             ->withCount('barang')
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nama_kategori', 'like', "%{$q}%")
-                        ->orWhere('label_atribut_1', 'like', "%{$q}%")
-                        ->orWhere('label_atribut_2', 'like', "%{$q}%")
-                        ->orWhere('label_atribut_3', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('nama_kategori', 'like', "%{$like}%")
+                        ->orWhere('label_atribut_1', 'like', "%{$like}%")
+                        ->orWhere('label_atribut_2', 'like', "%{$like}%")
+                        ->orWhere('label_atribut_3', 'like', "%{$like}%");
                 });
             })
             ->orderBy('nama_kategori')

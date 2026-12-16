@@ -6,16 +6,12 @@ use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\PaketBundling;
 use App\Models\User;
+use App\Support\QueryFilter;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 class KatalogService
 {
     public const PER_PAGE = 24;
-
-    public function stokEfektifPaket(PaketBundling $paket): int
-    {
-        return $paket->stokEfektif();
-    }
 
     /**
      * @param  array<string, mixed>  $filter
@@ -27,25 +23,26 @@ class KatalogService
      */
     public function cari(array $filter, User $user): array
     {
-        $jenis = ($filter['jenis'] ?? 'Satuan') === 'Paket' ? 'Paket' : 'Satuan';
-        $perPage = isset($filter['per_page']) && is_numeric($filter['per_page'])
+        $jenis = is_scalar($filter['jenis'] ?? null) && (string) $filter['jenis'] === 'Paket' ? 'Paket' : 'Satuan';
+        $perPage = isset($filter['per_page']) && is_scalar($filter['per_page']) && is_numeric($filter['per_page'])
             ? max(1, min(500, (int) $filter['per_page']))
             : self::PER_PAGE;
-        $q = trim((string) ($filter['q'] ?? ''));
-        $idKategori = isset($filter['kategori']) && is_numeric($filter['kategori'])
+        $q = is_scalar($filter['q'] ?? null) ? trim((string) $filter['q']) : '';
+        $qLike = QueryFilter::escapeLike($q);
+        $idKategori = isset($filter['kategori']) && is_scalar($filter['kategori']) && is_numeric($filter['kategori'])
             ? (int) $filter['kategori']
             : null;
-        $tipe = trim((string) ($filter['tipe'] ?? ''));
+        $tipe = is_scalar($filter['tipe'] ?? null) ? trim((string) $filter['tipe']) : '';
         $atributInput = is_array($filter['atribut'] ?? null) ? $filter['atribut'] : [];
 
         if ($jenis === 'Paket') {
             $paginator = PaketBundling::query()
                 ->with(['detailPaket.barang'])
                 ->when(! $user->isOwner(), fn ($query) => $query->aktif())
-                ->when($q !== '', function ($query) use ($q) {
-                    $query->where(function ($sub) use ($q) {
-                        $sub->where('nama_paket', 'like', "%{$q}%")
-                            ->orWhere('deskripsi', 'like', "%{$q}%");
+                ->when($q !== '', function ($query) use ($qLike) {
+                    $query->where(function ($sub) use ($qLike) {
+                        $sub->where('nama_paket', 'like', "%{$qLike}%")
+                            ->orWhere('deskripsi', 'like', "%{$qLike}%");
                     });
                 })
                 ->orderByDesc('status_aktif')
@@ -65,7 +62,8 @@ class KatalogService
             $query->where('id_kategori', $idKategori);
 
             foreach ([1, 2, 3] as $slot) {
-                $nilai = trim((string) ($atributInput[$slot] ?? ''));
+                $rawNilai = $atributInput[$slot] ?? null;
+                $nilai = is_scalar($rawNilai) ? trim((string) $rawNilai) : '';
                 if ($nilai !== '') {
                     $query->where("nilai_atribut_{$slot}", $nilai);
                 }
@@ -77,12 +75,12 @@ class KatalogService
         }
 
         if ($q !== '') {
-            $query->where(function ($sub) use ($q) {
-                $sub->where('nama_barang', 'like', "%{$q}%")
-                    ->orWhere('tipe_barang', 'like', "%{$q}%")
-                    ->orWhere('nilai_atribut_1', 'like', "%{$q}%")
-                    ->orWhere('nilai_atribut_2', 'like', "%{$q}%")
-                    ->orWhere('nilai_atribut_3', 'like', "%{$q}%");
+            $query->where(function ($sub) use ($qLike) {
+                $sub->where('nama_barang', 'like', "%{$qLike}%")
+                    ->orWhere('tipe_barang', 'like', "%{$qLike}%")
+                    ->orWhere('nilai_atribut_1', 'like', "%{$qLike}%")
+                    ->orWhere('nilai_atribut_2', 'like', "%{$qLike}%")
+                    ->orWhere('nilai_atribut_3', 'like', "%{$qLike}%");
             });
         }
 

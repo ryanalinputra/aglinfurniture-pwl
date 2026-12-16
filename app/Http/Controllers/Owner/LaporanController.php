@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Services\Laporan\LaporanExportService;
 use App\Services\Laporan\LaporanService;
+use App\Support\QueryFilter;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +22,8 @@ class LaporanController extends Controller
 
     public function index(Request $request): View
     {
-        $dari = trim((string) $request->query('dari', now()->startOfMonth()->toDateString()));
-        $sampai = trim((string) $request->query('sampai', now()->toDateString()));
+        $dari = QueryFilter::validDate($request, 'dari', now()->startOfMonth()->toDateString()) ?? now()->startOfMonth()->toDateString();
+        $sampai = QueryFilter::validDate($request, 'sampai', now()->toDateString()) ?? now()->toDateString();
 
         $rekap = $this->laporanService->rekapPeriode($dari, $sampai);
         $faktur = $this->laporanService->rincianFaktur($dari, $sampai);
@@ -46,10 +47,20 @@ class LaporanController extends Controller
 
     public function ekspor(Request $request): Response|BinaryFileResponse|RedirectResponse
     {
-        $format = strtolower(trim((string) $request->query('format', 'pdf')));
-        $jenis = strtolower(trim((string) $request->query('jenis', 'rekap')));
-        $dari = $request->query('dari') !== null ? trim((string) $request->query('dari')) : null;
-        $sampai = $request->query('sampai') !== null ? trim((string) $request->query('sampai')) : null;
+        $formatRaw = strtolower(QueryFilter::scalarString($request, 'format', 'pdf'));
+        $format = in_array($formatRaw, ['pdf', 'xlsx'], true) ? $formatRaw : 'pdf';
+
+        $jenisRaw = strtolower(QueryFilter::scalarString($request, 'jenis', 'rekap'));
+        $jenis = in_array($jenisRaw, ['rekap', 'piutang'], true) ? $jenisRaw : 'rekap';
+
+        $dari = QueryFilter::validDate($request, 'dari');
+        $sampai = QueryFilter::validDate($request, 'sampai');
+
+        if ($format === 'pdf' && $jenis === 'piutang') {
+            return redirect()
+                ->route('owner.laporan.piutang')
+                ->withErrors(['ekspor' => 'Ekspor laporan piutang hanya tersedia dalam format Excel (.xlsx).']);
+        }
 
         if ($format === 'xlsx') {
             return $this->exportService->eksporExcel(

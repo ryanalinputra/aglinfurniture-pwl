@@ -170,11 +170,9 @@ class StokLockService
     private function resolvePaketMap(array $items, Collection|array $paketMap): array
     {
         $resolved = [];
-        foreach ($paketMap as $key => $paket) {
+        foreach ($paketMap as $paket) {
             if ($paket instanceof PaketBundling) {
                 $resolved[(int) $paket->id_paket] = $paket;
-            } elseif (is_int($key) && $paket instanceof PaketBundling) {
-                $resolved[$key] = $paket;
             }
         }
 

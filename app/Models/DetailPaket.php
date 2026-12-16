@@ -38,14 +38,6 @@ class DetailPaket extends Model
     }
 
     /**
-     * @return BelongsTo<PaketBundling, $this>
-     */
-    public function paket(): BelongsTo
-    {
-        return $this->belongsTo(PaketBundling::class, 'id_paket', 'id_paket');
-    }
-
-    /**
      * @return BelongsTo<Barang, $this>
      */
     public function barang(): BelongsTo

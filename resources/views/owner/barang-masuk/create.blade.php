@@ -149,6 +149,7 @@
                             id="jatuh_tempo"
                             name="jatuh_tempo"
                             value="{{ old('jatuh_tempo') }}"
+                            :disabled="metodeBayar !== 'Tempo'"
                             :required="metodeBayar === 'Tempo'"
                             class="input tabular h-[38px] w-full px-3 text-sm"
                         >
@@ -163,7 +164,8 @@
                             label="Uang Muka / Dibayar Awal"
                             :value="old('nominal_dibayar', '0')"
                             min="0"
-                            step="100"
+                            step="0.01"
+                            x-bind:disabled="metodeBayar !== 'Tempo'"
                             hint="Kosongkan atau isi 0 jika belum dibayar."
                         />
                     </div>
@@ -255,7 +257,7 @@
                                     :name="`items[${index}][harga_beli_satuan]`"
                                     x-model="item.harga_beli_satuan"
                                     min="0"
-                                    step="100"
+                                    step="0.01"
                                     required
                                     class="input tabular h-[38px] w-full px-3 text-sm"
                                 >

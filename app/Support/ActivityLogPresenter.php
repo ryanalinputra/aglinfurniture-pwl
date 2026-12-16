@@ -43,6 +43,8 @@ final class ActivityLogPresenter
         'BARANG_HARGA_UBAH' => 'Ubah Harga Barang',
         'PAKET_UBAH' => 'Perubahan Paket Bundling',
         'KATEGORI_UBAH' => 'Perubahan Kategori',
+        'SUPPLIER_UBAH' => 'Perubahan Data Supplier',
+        'PELANGGAN_UBAH' => 'Perubahan Data Pelanggan',
         'USER_BUAT' => 'Tambah Pengguna',
         'USER_UBAH' => 'Ubah Data Pengguna',
         'USER_AKTIF' => 'Aktifkan Pengguna',
@@ -114,6 +116,8 @@ final class ActivityLogPresenter
             'BARANG_HARGA_UBAH' => self::formatBarangHargaUbah($data),
             'PAKET_UBAH' => self::formatPaketUbah($data),
             'KATEGORI_UBAH' => self::formatKategoriUbah($data),
+            'SUPPLIER_UBAH' => self::formatSupplierUbah($data),
+            'PELANGGAN_UBAH' => self::formatPelangganUbah($data),
             'USER_BUAT' => self::formatUserBuat($data),
             'USER_UBAH' => self::formatUserUbah($data),
             'USER_AKTIF' => self::formatUserStatus($data, true),
@@ -181,15 +185,15 @@ final class ActivityLogPresenter
         if (
             $jenis === 'DP'
             && $nominalDibayarRaw !== null
-            && is_numeric((string) $nominalDibayarRaw)
-            && Money::isZero((string) $nominalDibayarRaw)
+            && self::isPlainNumeric($nominalDibayarRaw)
+            && Money::isZero(QueryFilter::normalizeDecimalString($nominalDibayarRaw))
         ) {
             $jenis = 'Bayar Nanti';
         }
 
         $status = self::str($data, 'status_pembayaran', 'Lunas');
         $totalAkhir = self::rupiah($data['total_akhir'] ?? '0');
-        $sisaPiutangRaw = (string) ($data['sisa_piutang'] ?? '0');
+        $sisaPiutangRaw = $data['sisa_piutang'] ?? '0';
         $jumlahBaris = (int) ($data['jumlah_baris'] ?? 0);
         $adaBonus = (bool) ($data['ada_bonus'] ?? false);
 
@@ -203,7 +207,7 @@ final class ActivityLogPresenter
             $kalimat .= ' termasuk item bonus';
         }
 
-        if (is_numeric($sisaPiutangRaw) && Money::isPositive($sisaPiutangRaw)) {
+        if (self::isPlainNumeric($sisaPiutangRaw) && Money::isPositive(QueryFilter::normalizeDecimalString($sisaPiutangRaw))) {
             $kalimat .= ', sisa piutang '.self::rupiah($sisaPiutangRaw);
         }
 
@@ -241,11 +245,11 @@ final class ActivityLogPresenter
     {
         $total = self::rupiah($data['total_akhir'] ?? '0');
         $alasan = self::str($data, 'alasan', '-');
-        $sisaDinolkan = (string) ($data['sisa_piutang_dinolkan'] ?? '0');
+        $sisaDinolkan = $data['sisa_piutang_dinolkan'] ?? '0';
 
         $kalimat = "Membatalkan faktur senilai {$total} dengan alasan: \"{$alasan}\"";
 
-        if (is_numeric($sisaDinolkan) && Money::isPositive($sisaDinolkan)) {
+        if (self::isPlainNumeric($sisaDinolkan) && Money::isPositive(QueryFilter::normalizeDecimalString($sisaDinolkan))) {
             $kalimat .= ' (sisa piutang '.self::rupiah($sisaDinolkan).' dinolkan)';
         }
 
@@ -260,7 +264,7 @@ final class ActivityLogPresenter
         $metode = self::str($data, 'metode_bayar', 'Cash');
         $status = self::str($data, 'status_bayar', 'Lunas');
         $total = self::rupiah($data['total_beli'] ?? '0');
-        $sisaHutang = (string) ($data['sisa_hutang'] ?? '0');
+        $sisaHutang = $data['sisa_hutang'] ?? '0';
         $jumlahItem = (int) ($data['jumlah_item'] ?? 0);
 
         $kalimat = "Mencatat barang masuk ({$metode} · {$status})";
@@ -269,7 +273,7 @@ final class ActivityLogPresenter
         }
         $kalimat .= " dengan total pembelian {$total}";
 
-        if (is_numeric($sisaHutang) && Money::isPositive($sisaHutang)) {
+        if (self::isPlainNumeric($sisaHutang) && Money::isPositive(QueryFilter::normalizeDecimalString($sisaHutang))) {
             $kalimat .= ' dan sisa hutang '.self::rupiah($sisaHutang);
         }
 
@@ -411,9 +415,54 @@ final class ActivityLogPresenter
     /**
      * @param  array<string, mixed>  $data
      */
+    private static function formatSupplierUbah(array $data): string
+    {
+        $nama = self::str($data, 'nama_supplier', 'Supplier');
+        $operasi = self::str($data, 'operasi', 'ubah');
+
+        return match ($operasi) {
+            'buat' => "Menambahkan supplier baru \"{$nama}\".",
+            'hapus' => "Menghapus data supplier \"{$nama}\".",
+            default => "Memperbarui data supplier \"{$nama}\".",
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function formatPelangganUbah(array $data): string
+    {
+        $nama = self::str($data, 'nama_pelanggan', 'Pelanggan');
+        $operasi = self::str($data, 'operasi', 'ubah');
+
+        return match ($operasi) {
+            'buat' => "Menambahkan pelanggan baru \"{$nama}\".",
+            'hapus' => "Menghapus data pelanggan \"{$nama}\".",
+            default => "Memperbarui data pelanggan \"{$nama}\".",
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
     private static function formatUserUbah(array $data): string
     {
         $username = self::str($data, 'username', 'pengguna');
+        $sebelum = is_array($data['sebelum'] ?? null) ? $data['sebelum'] : [];
+        $sesudah = is_array($data['sesudah'] ?? null) ? $data['sesudah'] : [];
+
+        $detail = [];
+        if (isset($sebelum['role'], $sesudah['role']) && $sebelum['role'] !== $sesudah['role']) {
+            $detail[] = "peran {$sebelum['role']} → {$sesudah['role']}";
+        }
+
+        if (isset($sebelum['status_aktif'], $sesudah['status_aktif']) && (bool) $sebelum['status_aktif'] !== (bool) $sesudah['status_aktif']) {
+            $detail[] = (bool) $sesudah['status_aktif'] ? 'diaktifkan' : 'dinonaktifkan';
+        }
+
+        if ($detail !== []) {
+            return "Memperbarui pengguna ({$username}): ".implode(', ', $detail).'.';
+        }
 
         return "Memperbarui profil atau hak akses pengguna ({$username}).";
     }
@@ -514,17 +563,23 @@ final class ActivityLogPresenter
         return $trimmed !== '' ? $trimmed : $default;
     }
 
+    private static function isPlainNumeric(mixed $value): bool
+    {
+        if (! is_int($value) && ! is_float($value) && ! is_string($value)) {
+            return false;
+        }
+
+        $normalized = QueryFilter::normalizeDecimalString($value);
+
+        return $normalized !== '' && preg_match('/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/', $normalized) === 1;
+    }
+
     private static function rupiah(mixed $amount): string
     {
-        if (! is_int($amount) && ! is_string($amount)) {
+        if (! self::isPlainNumeric($amount)) {
             return 'Rp 0';
         }
 
-        $trimmed = trim((string) $amount);
-        if ($trimmed === '' || ! is_numeric($trimmed)) {
-            return 'Rp 0';
-        }
-
-        return Money::formatRupiah($trimmed);
+        return Money::formatRupiah(QueryFilter::normalizeDecimalString($amount));
     }
 }

@@ -4,6 +4,7 @@ namespace App\Services\Master;
 
 use App\Models\Supplier;
 use App\Models\User;
+use App\Services\ActivityLogService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,8 +18,21 @@ class SupplierService
     {
         $this->ensureOwner($actor);
 
-        return DB::transaction(function () use ($data): Supplier {
-            return Supplier::query()->create($this->normalizePayload($data));
+        return DB::transaction(function () use ($actor, $data): Supplier {
+            $supplier = Supplier::query()->create($this->normalizePayload($data));
+
+            ActivityLogService::catat(
+                'SUPPLIER_UBAH',
+                'master',
+                (string) $supplier->id_supplier,
+                [
+                    'operasi' => 'buat',
+                    'nama_supplier' => $supplier->nama_supplier,
+                ],
+                $actor->id_user,
+            );
+
+            return $supplier;
         });
     }
 
@@ -29,10 +43,21 @@ class SupplierService
     {
         $this->ensureOwner($actor);
 
-        return DB::transaction(function () use ($supplier, $data): Supplier {
+        return DB::transaction(function () use ($actor, $supplier, $data): Supplier {
             $supplier->refresh();
             $supplier->fill($this->normalizePayload($data));
             $supplier->save();
+
+            ActivityLogService::catat(
+                'SUPPLIER_UBAH',
+                'master',
+                (string) $supplier->id_supplier,
+                [
+                    'operasi' => 'ubah',
+                    'nama_supplier' => $supplier->nama_supplier,
+                ],
+                $actor->id_user,
+            );
 
             return $supplier;
         });
@@ -42,7 +67,7 @@ class SupplierService
     {
         $this->ensureOwner($actor);
 
-        DB::transaction(function () use ($supplier): void {
+        DB::transaction(function () use ($actor, $supplier): void {
             $supplier->refresh();
 
             $hasBarangMasuk = DB::table('barang_masuk')
@@ -55,7 +80,21 @@ class SupplierService
                 ]);
             }
 
+            $idSupplier = (string) $supplier->id_supplier;
+            $namaSupplier = $supplier->nama_supplier;
+
             $supplier->delete();
+
+            ActivityLogService::catat(
+                'SUPPLIER_UBAH',
+                'master',
+                $idSupplier,
+                [
+                    'operasi' => 'hapus',
+                    'nama_supplier' => $namaSupplier,
+                ],
+                $actor->id_user,
+            );
         });
     }
 

@@ -7,11 +7,8 @@ use Database\Factories\PaketBundlingFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
-use InvalidArgumentException;
 
 class PaketBundling extends Model
 {
@@ -50,15 +47,6 @@ class PaketBundling extends Model
     public function detailPaket(): HasMany
     {
         return $this->hasMany(DetailPaket::class, 'id_paket', 'id_paket');
-    }
-
-    /**
-     * @return BelongsToMany<Barang, $this>
-     */
-    public function barang(): BelongsToMany
-    {
-        return $this->belongsToMany(Barang::class, 'detail_paket', 'id_paket', 'id_barang')
-            ->withPivot(['id_detail_paket', 'jumlah_item']);
     }
 
     public function scopeAktif(Builder $query): Builder
@@ -132,30 +120,8 @@ class PaketBundling extends Model
      */
     public function sudahPernahTerjual(): bool
     {
-        return Schema::hasTable('detail_penjualan')
-            && DB::table('detail_penjualan')
-                ->where('id_paket', $this->id_paket)
-                ->exists();
-    }
-
-    /**
-     * Memotong stok seluruh komponen paket sejumlah $qty paket.
-     * Harus dipanggil dari dalam DB::transaction setelah barang dikunci.
-     */
-    public function potongStokKomponenPaket(int $qty): void
-    {
-        if ($qty <= 0) {
-            throw new InvalidArgumentException('Jumlah paket harus lebih dari 0.');
-        }
-
-        $details = $this->detailPaket()->with('barang')->orderBy('id_barang')->get();
-
-        foreach ($details as $detail) {
-            if ($detail->barang === null) {
-                continue;
-            }
-
-            $detail->barang->kurangiStok($qty * (int) $detail->jumlah_item);
-        }
+        return DB::table('detail_penjualan')
+            ->where('id_paket', $this->id_paket)
+            ->exists();
     }
 }

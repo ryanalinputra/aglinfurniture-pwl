@@ -7,6 +7,7 @@ use App\Http\Requests\Owner\BarangRequest;
 use App\Models\Barang;
 use App\Models\Kategori;
 use App\Services\Master\BarangService;
+use App\Support\QueryFilter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -21,19 +22,20 @@ class BarangController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $idKategori = (string) $request->query('kategori', '');
-        $statusStok = (string) $request->query('status_stok', '');
+        $q = QueryFilter::scalarString($request, 'q');
+        $idKategori = QueryFilter::scalarString($request, 'kategori');
+        $statusStok = QueryFilter::scalarString($request, 'status_stok');
+        $like = QueryFilter::escapeLike($q);
 
         $barangList = Barang::query()
             ->with('kategori')
-            ->when($q !== '', function ($query) use ($q) {
-                $query->where(function ($sub) use ($q) {
-                    $sub->where('nama_barang', 'like', "%{$q}%")
-                        ->orWhere('tipe_barang', 'like', "%{$q}%")
-                        ->orWhere('nilai_atribut_1', 'like', "%{$q}%")
-                        ->orWhere('nilai_atribut_2', 'like', "%{$q}%")
-                        ->orWhere('nilai_atribut_3', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like) {
+                $query->where(function ($sub) use ($like) {
+                    $sub->where('nama_barang', 'like', "%{$like}%")
+                        ->orWhere('tipe_barang', 'like', "%{$like}%")
+                        ->orWhere('nilai_atribut_1', 'like', "%{$like}%")
+                        ->orWhere('nilai_atribut_2', 'like', "%{$like}%")
+                        ->orWhere('nilai_atribut_3', 'like', "%{$like}%");
                 });
             })
             ->when(is_numeric($idKategori), function ($query) use ($idKategori) {

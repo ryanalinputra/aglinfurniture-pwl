@@ -11,15 +11,15 @@ class UserSeeder extends Seeder
 {
     public function run(): void
     {
-        $username = (string) env('SEED_OWNER_USERNAME', 'owner');
-        $password = (string) env('SEED_OWNER_PASSWORD', env('OWNER_PASSWORD', 'GantiPasswordAwal!123'));
+        $username = (string) config('seeding.owner.username', 'owner');
+        $password = (string) config('seeding.owner.password', 'GantiPasswordAwal!123');
 
-        User::query()->updateOrCreate(
+        User::query()->firstOrCreate(
             ['username' => $username],
             [
-                'nama_lengkap' => (string) env('SEED_OWNER_NAME', 'Hendra Pratama'),
+                'nama_lengkap' => (string) config('seeding.owner.name', 'Hendra Pratama'),
                 'password' => Hash::make($password),
-                'no_hp' => (string) env('SEED_OWNER_PHONE', '0812-8801-1001'),
+                'no_hp' => (string) config('seeding.owner.phone', '0812-8801-1001'),
                 'role' => Role::Owner,
                 'status_aktif' => true,
             ]

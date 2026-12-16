@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BarangMasuk;
 use App\Models\Supplier;
 use App\Services\Inventori\InventoriService;
+use App\Support\QueryFilter;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -18,9 +19,11 @@ class HutangSupplierController extends Controller
 
     public function index(Request $request): View
     {
-        $q = trim((string) $request->query('q', ''));
-        $statusFilter = (string) $request->query('status', 'belum_lunas');
-        $supplierId = (int) $request->query('id_supplier', 0);
+        $q = QueryFilter::scalarString($request, 'q');
+        $statusFilter = QueryFilter::scalarString($request, 'status', 'belum_lunas');
+        $supplierIdRaw = QueryFilter::scalarString($request, 'id_supplier', '0');
+        $supplierId = ctype_digit($supplierIdRaw) ? (int) $supplierIdRaw : 0;
+        $like = QueryFilter::escapeLike($q);
 
         $today = today()->toDateString();
 
@@ -40,11 +43,11 @@ class HutangSupplierController extends Controller
             ->when($supplierId > 0, function ($query) use ($supplierId): void {
                 $query->where('id_supplier', $supplierId);
             })
-            ->when($q !== '', function ($query) use ($q): void {
-                $query->where(function ($sub) use ($q): void {
-                    $sub->where('no_nota_beli', 'like', "%{$q}%")
-                        ->orWhereHas('supplier', function ($supplierQuery) use ($q): void {
-                            $supplierQuery->where('nama_supplier', 'like', "%{$q}%");
+            ->when($q !== '', function ($query) use ($like): void {
+                $query->where(function ($sub) use ($like): void {
+                    $sub->where('no_nota_beli', 'like', "%{$like}%")
+                        ->orWhereHas('supplier', function ($supplierQuery) use ($like): void {
+                            $supplierQuery->where('nama_supplier', 'like', "%{$like}%");
                         });
                 });
             })

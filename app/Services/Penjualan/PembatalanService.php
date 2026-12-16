@@ -44,6 +44,16 @@ class PembatalanService
         }
 
         return DB::transaction(function () use ($transaksi, $owner, $alasanBersih, $ipAddress): TransaksiPenjualan {
+            $snapshot = TransaksiPenjualan::query()
+                ->with(['detailPenjualan.paket.detailPaket'])
+                ->where('id_transaksi', $transaksi->id_transaksi)
+                ->firstOrFail();
+
+            $pengembalianAwal = $this->agregasiPengembalianStok($snapshot);
+            $barangMap = $pengembalianAwal !== []
+                ? $this->stokLockService->kunciBarang(array_keys($pengembalianAwal))
+                : collect();
+
             /** @var TransaksiPenjualan $locked */
             $locked = TransaksiPenjualan::query()
                 ->with(['detailPenjualan.paket.detailPaket'])
@@ -57,15 +67,12 @@ class PembatalanService
 
             $pengembalian = $this->agregasiPengembalianStok($locked);
 
-            if ($pengembalian !== []) {
-                $barangMap = $this->stokLockService->kunciBarang(array_keys($pengembalian));
-
-                foreach ($pengembalian as $idBarang => $qty) {
-                    /** @var Barang $barang */
-                    $barang = $barangMap->get($idBarang);
-                    $barang->stok += $qty;
-                    $barang->save();
-                }
+            foreach ($pengembalian as $idBarang => $qty) {
+                /** @var Barang $barang */
+                $barang = $barangMap->get($idBarang)
+                    ?? Barang::query()->whereKey($idBarang)->lockForUpdate()->firstOrFail();
+                $barang->stok += $qty;
+                $barang->save();
             }
 
             $sisaPiutangSebelumnya = Money::normalize((string) $locked->sisa_piutang);

@@ -10,7 +10,6 @@ use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -196,10 +195,9 @@ class BarangService
                 ->where('id_barang', $barang->id_barang)
                 ->exists();
 
-            $dipakaiPenjualan = Schema::hasTable('detail_penjualan')
-                && DB::table('detail_penjualan')
-                    ->where('id_barang', $barang->id_barang)
-                    ->exists();
+            $dipakaiPenjualan = DB::table('detail_penjualan')
+                ->where('id_barang', $barang->id_barang)
+                ->exists();
 
             if ($dipakaiPaket || $dipakaiMasuk || $dipakaiKeluar || $dipakaiPenjualan) {
                 throw ValidationException::withMessages([

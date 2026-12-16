@@ -6,6 +6,7 @@ use App\Enums\StatusPembayaran;
 use App\Enums\StatusTransaksi;
 use App\Models\TransaksiPenjualan;
 use App\Support\Money;
+use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -30,10 +31,12 @@ class LaporanService
      */
     public function rekapPeriode(?string $dari = null, ?string $sampai = null): array
     {
+        [$dariAt, $sampaiAt] = $this->parseDateRange($dari, $sampai);
+
         $row = DB::table('transaksi_penjualan')
             ->where('status_transaksi', StatusTransaksi::Selesai->value)
-            ->when($dari !== null && $dari !== '', fn ($q) => $q->whereDate('tanggal_transaksi', '>=', $dari))
-            ->when($sampai !== null && $sampai !== '', fn ($q) => $q->whereDate('tanggal_transaksi', '<=', $sampai))
+            ->when($dariAt !== null, fn ($q) => $q->where('tanggal_transaksi', '>=', $dariAt))
+            ->when($sampaiAt !== null, fn ($q) => $q->where('tanggal_transaksi', '<=', $sampaiAt))
             ->selectRaw('COUNT(*) as jumlah_faktur')
             ->selectRaw('COALESCE(SUM(total_harga_awal), 0) as total_harga_awal')
             ->selectRaw('COALESCE(SUM(total_diskon_nego), 0) as total_diskon_nego')
@@ -67,11 +70,13 @@ class LaporanService
      */
     public function queryRincianFaktur(?string $dari = null, ?string $sampai = null): Builder
     {
+        [$dariAt, $sampaiAt] = $this->parseDateRange($dari, $sampai);
+
         return TransaksiPenjualan::query()
             ->with(['user:id_user,nama_lengkap', 'pelanggan:id_pelanggan,nama_pelanggan,no_hp'])
             ->where('status_transaksi', StatusTransaksi::Selesai->value)
-            ->when($dari !== null && $dari !== '', fn (Builder $q) => $q->whereDate('tanggal_transaksi', '>=', $dari))
-            ->when($sampai !== null && $sampai !== '', fn (Builder $q) => $q->whereDate('tanggal_transaksi', '<=', $sampai))
+            ->when($dariAt !== null, fn (Builder $q) => $q->where('tanggal_transaksi', '>=', $dariAt))
+            ->when($sampaiAt !== null, fn (Builder $q) => $q->where('tanggal_transaksi', '<=', $sampaiAt))
             ->orderByDesc('tanggal_transaksi')
             ->orderByDesc('id_transaksi');
     }
@@ -85,11 +90,37 @@ class LaporanService
 
     public function hitungJumlahFaktur(?string $dari = null, ?string $sampai = null): int
     {
+        [$dariAt, $sampaiAt] = $this->parseDateRange($dari, $sampai);
+
         return DB::table('transaksi_penjualan')
             ->where('status_transaksi', StatusTransaksi::Selesai->value)
-            ->when($dari !== null && $dari !== '', fn ($q) => $q->whereDate('tanggal_transaksi', '>=', $dari))
-            ->when($sampai !== null && $sampai !== '', fn ($q) => $q->whereDate('tanggal_transaksi', '<=', $sampai))
+            ->when($dariAt !== null, fn ($q) => $q->where('tanggal_transaksi', '>=', $dariAt))
+            ->when($sampaiAt !== null, fn ($q) => $q->where('tanggal_transaksi', '<=', $sampaiAt))
             ->count();
+    }
+
+    /**
+     * @return array{0: ?Carbon, 1: ?Carbon}
+     */
+    private function parseDateRange(?string $dari, ?string $sampai): array
+    {
+        $dariAt = null;
+        if ($dari !== null && $dari !== '') {
+            $parsed = Carbon::createFromFormat('!Y-m-d', $dari);
+            if ($parsed !== false && $parsed->format('Y-m-d') === $dari) {
+                $dariAt = $parsed->startOfDay();
+            }
+        }
+
+        $sampaiAt = null;
+        if ($sampai !== null && $sampai !== '') {
+            $parsed = Carbon::createFromFormat('!Y-m-d', $sampai);
+            if ($parsed !== false && $parsed->format('Y-m-d') === $sampai) {
+                $sampaiAt = $parsed->endOfDay();
+            }
+        }
+
+        return [$dariAt, $sampaiAt];
     }
 
     /**
