@@ -9,19 +9,14 @@ use App\Enums\StatusPembayaran;
 use App\Models\Barang;
 use App\Models\BarangKeluar;
 use App\Models\BarangMasuk;
-use App\Models\Kategori;
 use App\Models\Pelanggan;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Services\Inventori\InventoriService;
-use App\Services\Master\BarangService;
 use App\Services\Master\PelangganService;
 use App\Services\Master\SupplierService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use RuntimeException;
 
 class AglinOperasionalSeeder extends Seeder
 {
@@ -34,7 +29,6 @@ class AglinOperasionalSeeder extends Seeder
 
         $supplierService = app(SupplierService::class);
         $pelangganService = app(PelangganService::class);
-        $barangService = app(BarangService::class);
         $inventoriService = app(InventoriService::class);
 
         $this->tidyLegacySupplier($owner, $supplierService);
@@ -96,168 +90,13 @@ class AglinOperasionalSeeder extends Seeder
                 ?? $supplierService->create($owner, $supData);
         }
 
-        // 2. Tambah 8 Produk Baru Realistis via BarangService (stok awal 0 -> masuk lewat BarangMasuk)
-        $kategoriMap = Kategori::query()->get()->keyBy('nama_kategori');
-
-        $newProductsSpec = [
-            [
-                'kategori' => 'Meja & Kursi',
-                'nama_barang' => 'Kursi Plastik Napolly BIG-209 B',
-                'tipe_barang' => 'Motif Hijau — BIG-209 B',
-                'nilai_atribut_1' => 'Hijau',
-                'nilai_atribut_2' => 'BIG-209 B',
-                'nilai_atribut_3' => 'Plastik Polypropylene',
-                'harga_modal' => '56000.00',
-                'harga_jual' => '85000.00',
-                'stok_minimum' => 5,
-                'deskripsi' => 'Kursi plastik sandaran kuat motif anyam rotan warna Hijau.',
-                'foto_source' => 'Kursi Plastik Napolly krs-333 Motif Hijau.png',
-            ],
-            [
-                'kategori' => 'Meja & Kursi',
-                'nama_barang' => 'Meja Plastik Napolly BIG-4343',
-                'tipe_barang' => 'Motif Merah — BIG-4343',
-                'nilai_atribut_1' => 'Merah',
-                'nilai_atribut_2' => 'BIG-4343',
-                'nilai_atribut_3' => 'Plastik Polypropylene',
-                'harga_modal' => '116000.00',
-                'harga_jual' => '165000.00',
-                'stok_minimum' => 3,
-                'deskripsi' => 'Meja teras plastik kokoh tahan air seri BIG-4343 warna Merah.',
-                'foto_source' => 'Meja Plastik Napolly big-4343 Motif Biru.png',
-            ],
-            [
-                'kategori' => 'Meja & Kursi',
-                'nama_barang' => 'Kursi Plastik Napolly KRS-333',
-                'tipe_barang' => 'Motif Biru — KRS-333',
-                'nilai_atribut_1' => 'Biru',
-                'nilai_atribut_2' => 'KRS-333',
-                'nilai_atribut_3' => 'Plastik Polypropylene',
-                'harga_modal' => '62000.00',
-                'harga_jual' => '95000.00',
-                'stok_minimum' => 5,
-                'deskripsi' => 'Kursi santai Napolly KRS-333 ergonomis warna Biru.',
-                'foto_source' => 'Kursi Plastik Napolly big-209 b Motif Biru.png',
-            ],
-            [
-                'kategori' => 'Bantal & Guling',
-                'nama_barang' => 'Guling Real King',
-                'tipe_barang' => 'Motif Hijau — 30x85 cm',
-                'nilai_atribut_1' => 'Hijau',
-                'nilai_atribut_2' => '30x85 cm',
-                'nilai_atribut_3' => 'Silikon Grade A',
-                'harga_modal' => '48000.00',
-                'harga_jual' => '80000.00',
-                'stok_minimum' => 6,
-                'deskripsi' => 'Guling empuk isi dakron silikon Grade A motif Hijau.',
-                'foto_source' => 'Guling Real King Motif Biru.png',
-            ],
-            [
-                'kategori' => 'Bantal & Guling',
-                'nama_barang' => 'Bantal Real King',
-                'tipe_barang' => 'Motif Coklat — 45x65 cm',
-                'nilai_atribut_1' => 'Coklat',
-                'nilai_atribut_2' => '45x65 cm',
-                'nilai_atribut_3' => 'Silikon Grade A',
-                'harga_modal' => '46000.00',
-                'harga_jual' => '75000.00',
-                'stok_minimum' => 6,
-                'deskripsi' => 'Bantal tidur empuk anti-kempes ukuran standar 45x65 cm motif Coklat.',
-                'foto_source' => 'Bantal Real King Motif Putih.png',
-            ],
-            [
-                'kategori' => 'Lemari & Rak Piring',
-                'nama_barang' => 'Rak Piring Kaca 2 Pintu',
-                'tipe_barang' => 'Motif Biru — 2 Pintu',
-                'nilai_atribut_1' => 'Biru',
-                'nilai_atribut_2' => '2 Pintu',
-                'nilai_atribut_3' => 'Aluminium & Kaca',
-                'harga_modal' => '415000.00',
-                'harga_jual' => '585000.00',
-                'stok_minimum' => 2,
-                'deskripsi' => 'Rak piring kaca 2 pintu rangka aluminium kokoh motif Biru.',
-                'foto_source' => 'Rak Piring Kaca 2 Pintu Motif Hitam.png',
-            ],
-            [
-                'kategori' => 'Lemari & Rak Piring',
-                'nama_barang' => 'Rak Piring Keramik 3 Pintu',
-                'tipe_barang' => 'Motif Coklat — 3 Pintu',
-                'nilai_atribut_1' => 'Coklat',
-                'nilai_atribut_2' => '3 Pintu',
-                'nilai_atribut_3' => 'Aluminium & Keramik',
-                'harga_modal' => '695000.00',
-                'harga_jual' => '960000.00',
-                'stok_minimum' => 2,
-                'deskripsi' => 'Rak piring keramik 3 pintu luas dengan meja keramik tahan panas.',
-                'foto_source' => 'Rak Piring Keramik 3 Pintu Motif Putih.png',
-            ],
-            [
-                'kategori' => 'Kasur & Springbed',
-                'nama_barang' => 'Kasur Lipat',
-                'tipe_barang' => 'Motif Hitam — 120x200',
-                'nilai_atribut_1' => 'Hitam',
-                'nilai_atribut_2' => '120x200',
-                'nilai_atribut_3' => '10 cm · Lipat 3',
-                'harga_modal' => '380000.00',
-                'harga_jual' => '560000.00',
-                'stok_minimum' => 3,
-                'deskripsi' => 'Kasur lipat praktis 3 bagian ketebalan 10 cm motif Hitam.',
-                'foto_source' => 'Kasur Lipat Motif Biru.png',
-            ],
-        ];
-
-        $newBarangIds = [];
-        foreach ($newProductsSpec as $spec) {
-            /** @var Kategori $kat */
-            $kat = $kategoriMap->get($spec['kategori']) ?? throw new RuntimeException("Kategori {$spec['kategori']} tidak ditemukan.");
-
-            $existing = Barang::query()
-                ->where('id_kategori', $kat->id_kategori)
-                ->where('nama_barang', $spec['nama_barang'])
-                ->where('tipe_barang', $spec['tipe_barang'])
-                ->first();
-
-            if ($existing !== null) {
-                $deterministicFoto = $this->salinFotoDeterministik($spec['foto_source']);
-                if ($existing->foto_produk !== $deterministicFoto) {
-                    $oldFoto = $existing->foto_produk;
-                    $existing->foto_produk = $deterministicFoto;
-                    $existing->save();
-
-                    if (is_string($oldFoto) && $oldFoto !== '' && ! str_starts_with($oldFoto, 'produk/aglin-')) {
-                        Storage::disk('public')->delete($oldFoto);
-                    }
-                }
-
-                $newBarangIds[] = (int) $existing->id_barang;
-
-                continue;
-            }
-
-            $created = $barangService->create($owner, [
-                'id_kategori' => $kat->id_kategori,
-                'nama_barang' => $spec['nama_barang'],
-                'tipe_barang' => $spec['tipe_barang'],
-                'nilai_atribut_1' => $spec['nilai_atribut_1'],
-                'nilai_atribut_2' => $spec['nilai_atribut_2'],
-                'nilai_atribut_3' => $spec['nilai_atribut_3'],
-                'harga_modal' => $spec['harga_modal'],
-                'harga_jual' => $spec['harga_jual'],
-                'stok' => 0,
-                'stok_minimum' => $spec['stok_minimum'],
-                'deskripsi' => $spec['deskripsi'],
-            ]);
-
-            $created->foto_produk = $this->salinFotoDeterministik($spec['foto_source']);
-            $created->save();
-
-            $newBarangIds[] = (int) $created->id_barang;
-        }
+        // 2. Bersihkan varian operasional lama yang foto/warnanya tidak sesuai dengan model asli
+        $this->cleanupMismatchedOperationalBarangs();
 
         // 3. Variasikan stok & stok_minimum eksisting agar tidak seragam di stok=10
         $isFirstRun = BarangMasuk::query()->where('no_nota_beli', 'NB-202611-001')->doesntExist();
         if ($isFirstRun) {
-            $this->diversifyExistingStock($newBarangIds);
+            $this->diversifyExistingStock();
         }
 
         // 4. Catat 12 Nota Barang Masuk Multi-Item + Pelunasan Hutang Realistis
@@ -276,44 +115,60 @@ class AglinOperasionalSeeder extends Seeder
         $this->seedPelangganKediri($owner, $pelangganService);
     }
 
-    private function salinFotoDeterministik(string $sourceFilename): string
+    private function cleanupMismatchedOperationalBarangs(): void
     {
-        $sourceDir = database_path('seeders/assets/produk');
-        $targetPath = 'produk/aglin-'.Str::slug(pathinfo($sourceFilename, PATHINFO_FILENAME)).'.png';
+        $mappings = [
+            ['from' => ['Kursi Plastik Napolly BIG-209 B', 'Motif Hijau — BIG-209 B'], 'to' => ['Kursi Plastik Napolly BIG-209 B', 'Motif Merah — BIG-209 B']],
+            ['from' => ['Meja Plastik Napolly BIG-4343', 'Motif Merah — BIG-4343'], 'to' => ['Meja Plastik Napolly BIG-4343', 'Motif Biru — BIG-4343']],
+            ['from' => ['Kursi Plastik Napolly KRS-333', 'Motif Biru — KRS-333'], 'to' => ['Kursi Plastik Napolly KRS-333', 'Motif Hijau — KRS-333']],
+            ['from' => ['Guling Real King', 'Motif Hijau — 30x85 cm'], 'to' => ['Guling Real King', 'Motif Hitam — 30x85 cm']],
+            ['from' => ['Bantal Real King', 'Motif Coklat — 45x65 cm'], 'to' => ['Bantal Real King', 'Motif Hijau — 45x65 cm']],
+            ['from' => ['Rak Piring Kaca 2 Pintu', 'Motif Biru — 2 Pintu'], 'to' => ['Rak Piring Kaca 2 Pintu', 'Motif Hitam — 2 Pintu']],
+            ['from' => ['Rak Piring Keramik 3 Pintu', 'Motif Coklat — 3 Pintu'], 'to' => ['Rak Piring Keramik 3 Pintu', 'Motif Putih — 3 Pintu']],
+            ['from' => ['Kasur Lipat', 'Motif Hitam — 120x200'], 'to' => ['Kasur Lipat', 'Motif Coklat — 120x200']],
+        ];
 
-        if (! is_dir($sourceDir)) {
-            return $targetPath;
-        }
+        DB::transaction(function () use ($mappings): void {
+            foreach ($mappings as $map) {
+                $mismatched = Barang::query()
+                    ->where('nama_barang', $map['from'][0])
+                    ->where('tipe_barang', $map['from'][1])
+                    ->first();
 
-        $sourcePath = $sourceDir.DIRECTORY_SEPARATOR.$sourceFilename;
-        if (! is_file($sourcePath)) {
-            throw new RuntimeException("Foto produk sumber tidak ditemukan: {$sourcePath}");
-        }
-
-        $disk = Storage::disk('public');
-        $sourceSize = filesize($sourcePath);
-
-        if (! $disk->exists($targetPath) || ($sourceSize !== false && $disk->size($targetPath) !== $sourceSize)) {
-            $disk->put($targetPath, (string) file_get_contents($sourcePath));
-        }
-
-        return $targetPath;
-    }
-
-    /**
-     * @param  list<int>  $excludeBarangIds
-     */
-    private function diversifyExistingStock(array $excludeBarangIds): void
-    {
-        $excludeSet = array_flip($excludeBarangIds);
-
-        $allBarangs = Barang::query()->with('kategori')->orderBy('id_barang')->get();
-
-        DB::transaction(function () use ($allBarangs, $excludeSet): void {
-            foreach ($allBarangs as $barang) {
-                if (isset($excludeSet[(int) $barang->id_barang])) {
+                if ($mismatched === null) {
                     continue;
                 }
+
+                $target = Barang::query()
+                    ->where('nama_barang', $map['to'][0])
+                    ->where('tipe_barang', $map['to'][1])
+                    ->firstOrFail();
+
+                $hasBlockingRefs = DB::table('detail_penjualan')->where('id_barang', $mismatched->id_barang)->exists()
+                    || DB::table('detail_paket')->where('id_barang', $mismatched->id_barang)->exists()
+                    || DB::table('barang_keluar')->where('id_barang', $mismatched->id_barang)->exists();
+
+                if ($hasBlockingRefs) {
+                    throw new \RuntimeException(
+                        "Barang #{$mismatched->id_barang} ({$mismatched->nama_barang} - {$mismatched->tipe_barang}) masih direferensikan oleh transaksi/paket/keluar."
+                    );
+                }
+
+                DB::table('detail_barang_masuk')
+                    ->where('id_barang', $mismatched->id_barang)
+                    ->update(['id_barang' => $target->id_barang]);
+
+                $mismatched->delete();
+            }
+        });
+    }
+
+    private function diversifyExistingStock(): void
+    {
+        $allBarangs = Barang::query()->with('kategori')->orderBy('id_barang')->get();
+
+        DB::transaction(function () use ($allBarangs): void {
+            foreach ($allBarangs as $barang) {
 
                 $katName = $barang->kategori?->nama_kategori ?? '';
                 $hash = abs(crc32($barang->nama_barang.'|'.($barang->tipe_barang ?? '').'|'.$barang->id_barang));
@@ -403,7 +258,7 @@ class AglinOperasionalSeeder extends Seeder
                     ['barang' => $findBarang('Kasur Busa Royal 20cm', 'Daun Biru — 160x200'), 'qty' => 4, 'harga' => '1165000'],
                     ['barang' => $findBarang('Kasur Busa Royal 30cm', 'Bunga Biru — 160x200'), 'qty' => 3, 'harga' => '1570000'],
                     ['barang' => $findBarang('Kasur Busa Royal Pioneer', 'Keniting Biru — 150x200'), 'qty' => 4, 'harga' => '1085000'],
-                    ['barang' => $findBarang('Kasur Lipat', 'Motif Hitam — 120x200'), 'qty' => 6, 'harga' => '375000'],
+                    ['barang' => $findBarang('Kasur Lipat', 'Motif Coklat — 120x200'), 'qty' => 6, 'harga' => '375000'],
                 ],
                 'pelunasan' => ['nominal' => '1000000', 'ket' => 'Cicilan tahap 1 transfer Mandiri'],
             ],
@@ -429,9 +284,9 @@ class AglinOperasionalSeeder extends Seeder
                 'metode_bayar' => MetodeBayar::Cash,
                 'keterangan' => 'Restok lemari plastik & kursi meja Napolly.',
                 'items' => [
-                    ['barang' => $findBarang('Kursi Plastik Napolly BIG-209 B', 'Motif Hijau — BIG-209 B'), 'qty' => 18, 'harga' => '55000'],
-                    ['barang' => $findBarang('Kursi Plastik Napolly KRS-333', 'Motif Biru — KRS-333'), 'qty' => 14, 'harga' => '61000'],
-                    ['barang' => $findBarang('Meja Plastik Napolly BIG-4343', 'Motif Merah — BIG-4343'), 'qty' => 7, 'harga' => '114000'],
+                    ['barang' => $findBarang('Kursi Plastik Napolly BIG-209 B', 'Motif Merah — BIG-209 B'), 'qty' => 18, 'harga' => '55000'],
+                    ['barang' => $findBarang('Kursi Plastik Napolly KRS-333', 'Motif Hijau — KRS-333'), 'qty' => 14, 'harga' => '61000'],
+                    ['barang' => $findBarang('Meja Plastik Napolly BIG-4343', 'Motif Biru — BIG-4343'), 'qty' => 7, 'harga' => '114000'],
                     ['barang' => $findBarang('Lemari Plastik Napolly CONRA-N4.K1', 'Motif Jati — 4 Susun'), 'qty' => 4, 'harga' => '395000'],
                     ['barang' => $findBarang('Lemari Plastik Napolly MCAB-46C-ION', 'Motif Putih — Standar'), 'qty' => 5, 'harga' => '435000'],
                 ],
@@ -443,8 +298,8 @@ class AglinOperasionalSeeder extends Seeder
                 'metode_bayar' => MetodeBayar::Cash,
                 'keterangan' => 'Stok bantal & guling Real King kemasan baru.',
                 'items' => [
-                    ['barang' => $findBarang('Bantal Real King', 'Motif Coklat — 45x65 cm'), 'qty' => 20, 'harga' => '45500'],
-                    ['barang' => $findBarang('Guling Real King', 'Motif Hijau — 30x85 cm'), 'qty' => 16, 'harga' => '47500'],
+                    ['barang' => $findBarang('Bantal Real King', 'Motif Hijau — 45x65 cm'), 'qty' => 20, 'harga' => '45500'],
+                    ['barang' => $findBarang('Guling Real King', 'Motif Hitam — 30x85 cm'), 'qty' => 16, 'harga' => '47500'],
                     ['barang' => $findBarang('Bantal Real King', 'Motif Biru — 45x65 cm'), 'qty' => 12, 'harga' => '46000'],
                     ['barang' => $findBarang('Guling Real King', 'Motif Putih — 30x85 cm'), 'qty' => 10, 'harga' => '48000'],
                 ],
@@ -456,8 +311,8 @@ class AglinOperasionalSeeder extends Seeder
                 'metode_bayar' => MetodeBayar::Transfer,
                 'keterangan' => 'Pengadaan lemari besi & rak piring aluminium.',
                 'items' => [
-                    ['barang' => $findBarang('Rak Piring Kaca 2 Pintu', 'Motif Biru — 2 Pintu'), 'qty' => 6, 'harga' => '410000'],
-                    ['barang' => $findBarang('Rak Piring Keramik 3 Pintu', 'Motif Coklat — 3 Pintu'), 'qty' => 4, 'harga' => '690000'],
+                    ['barang' => $findBarang('Rak Piring Kaca 2 Pintu', 'Motif Hitam — 2 Pintu'), 'qty' => 6, 'harga' => '410000'],
+                    ['barang' => $findBarang('Rak Piring Keramik 3 Pintu', 'Motif Putih — 3 Pintu'), 'qty' => 4, 'harga' => '690000'],
                     ['barang' => $findBarang('Lemari Besi Buffalo 2 Pintu Sliding', 'WC31-3C — 185x120x50 cm'), 'qty' => 3, 'harga' => '1740000'],
                     ['barang' => $findBarang('Lemari Besi Buffalo 3 Pintu Sliding', 'LB 3303 — 185x160x50 cm'), 'qty' => 2, 'harga' => '2425000'],
                 ],
