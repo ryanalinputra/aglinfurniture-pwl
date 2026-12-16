@@ -24,16 +24,16 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div class="kpi-cell p-4 {{ $ringkasan['habis_count'] > 0 ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : '' }}">
-                <div class="text-xs font-medium text-[var(--color-ink-muted)]">Stok 0 · Habis</div>
-                <div class="tabular mt-1.5 text-xl font-bold {{ $ringkasan['habis_count'] > 0 ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div class="kpi-cell p-3 sm:p-4 {{ $ringkasan['habis_count'] > 0 ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : '' }}">
+                <div class="text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">Stok 0 · Habis</div>
+                <div class="tabular mt-1.5 text-base font-bold sm:text-xl {{ $ringkasan['habis_count'] > 0 ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
                     {{ $ringkasan['habis_count'] }} barang
                 </div>
             </div>
-            <div class="kpi-cell p-4">
-                <div class="text-xs font-medium text-[var(--color-ink-muted)]">Total Perlu Restok (Stok ≤ Minimum)</div>
-                <div class="tabular mt-1.5 text-xl font-bold text-[var(--color-warning-text)]">
+            <div class="kpi-cell p-3 sm:p-4">
+                <div class="text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">Total Perlu Restok (Stok ≤ Minimum)</div>
+                <div class="tabular mt-1.5 text-base font-bold text-[var(--color-warning-text)] sm:text-xl">
                     {{ $ringkasan['total'] }} barang
                 </div>
             </div>

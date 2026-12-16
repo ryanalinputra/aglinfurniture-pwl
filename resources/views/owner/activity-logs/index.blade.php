@@ -13,10 +13,10 @@
     <div class="space-y-5">
         <div class="flex flex-col gap-3 border-b border-[var(--color-border-subtle)] pb-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
-                <h1 class="text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
+                <h1 class="text-[1.375rem] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--color-ink-primary)] sm:text-[1.75rem] sm:leading-[1.15] sm:tracking-[-0.025em]">
                     Riwayat Aktivitas Sistem
                 </h1>
-                <p class="mt-1 text-sm text-[var(--color-ink-secondary)]">
+                <p class="mt-1 text-[0.8125rem] text-[var(--color-ink-secondary)] sm:text-sm">
                     Catatan audit seluruh aktivitas penting di toko. Bersifat permanen (read-only) dan tidak dapat diubah atau dihapus.
                 </p>
             </div>

@@ -26,7 +26,7 @@
 @endphp
 
 <span {{ $attributes->merge([
-    'class' => "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-tight {$classes}",
+    'class' => "inline-flex items-center whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight sm:px-2.5 sm:text-xs {$classes}",
 ]) }}>
     {{ trim((string) $slot) !== '' ? $slot : $rawStatus }}
 </span>

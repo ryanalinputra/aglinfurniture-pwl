@@ -17,10 +17,10 @@
 @endphp
 
 <div class="surface overflow-hidden">
-    <div class="flex items-center justify-between border-b border-[var(--color-border-subtle)] px-4 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-subtle)] px-3.5 py-3 sm:px-4">
         <div class="flex items-center gap-2">
             <x-lucide-wallet class="ui-icon size-4 text-[var(--color-aglin-navy)]" stroke-width="2" />
-            <h3 class="text-sm font-bold text-[var(--color-ink-primary)]">Hutang Supplier Jatuh Tempo</h3>
+            <h3 class="text-[13px] font-bold text-[var(--color-ink-primary)] sm:text-sm">Hutang Supplier Jatuh Tempo</h3>
             @if ($summary['lewat_jatuh_tempo_count'] > 0)
                 <span class="tabular rounded-full bg-[var(--color-danger-bg)] px-2 py-0.5 text-xs font-bold text-[var(--color-danger-text)]">
                     {{ $summary['lewat_jatuh_tempo_count'] }} terlambat
@@ -40,9 +40,9 @@
             @php
                 $isLewatTempo = $item->jatuh_tempo !== null && $item->jatuh_tempo->isBefore(today());
             @endphp
-            <div class="flex items-center justify-between gap-3 px-4 py-3 {{ $isLewatTempo ? 'bg-[var(--color-danger-row)]' : '' }}">
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 sm:px-4 sm:py-3 {{ $isLewatTempo ? 'bg-[var(--color-danger-row)]' : '' }}">
                 <div class="min-w-0">
-                    <div class="truncate text-sm font-semibold text-[var(--color-ink-primary)]">
+                    <div class="truncate text-[13px] font-semibold text-[var(--color-ink-primary)] sm:text-sm">
                         <a href="{{ route('owner.barang-masuk.show', $item) }}" class="hover:underline">
                             {{ $item->no_nota_beli }}
                         </a>
@@ -52,7 +52,7 @@
                         Jatuh tempo: {{ $item->jatuh_tempo?->format('d/m/Y') ?? '—' }}
                     </div>
                 </div>
-                <div class="tabular shrink-0 text-right text-sm font-bold {{ $isLewatTempo ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
+                <div class="tabular shrink-0 text-right text-[13px] font-bold sm:text-sm {{ $isLewatTempo ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
                     {{ Money::formatRupiah($item->sisa_hutang) }}
                 </div>
             </div>

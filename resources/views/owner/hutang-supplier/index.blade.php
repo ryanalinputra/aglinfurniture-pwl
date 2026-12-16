@@ -49,22 +49,22 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div class="kpi-cell p-4">
-                <div class="text-xs font-medium text-[var(--color-ink-muted)]">Total Sisa Hutang</div>
-                <div class="tabular mt-1.5 text-xl font-bold text-[var(--color-ink-primary)]">
+        <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+            <div class="kpi-cell col-span-2 p-3 sm:col-span-1 sm:p-4">
+                <div class="text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">Total Sisa Hutang</div>
+                <div class="tabular mt-1.5 text-base font-bold break-words text-[var(--color-ink-primary)] sm:text-xl">
                     {{ Money::formatRupiah($ringkasan['total_hutang']) }}
                 </div>
             </div>
-            <div class="kpi-cell p-4">
-                <div class="text-xs font-medium text-[var(--color-ink-muted)]">Nota Belum Lunas</div>
-                <div class="tabular mt-1.5 text-xl font-bold text-[var(--color-warning-text)]">
+            <div class="kpi-cell p-3 sm:p-4">
+                <div class="text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">Nota Belum Lunas</div>
+                <div class="tabular mt-1.5 text-base font-bold text-[var(--color-warning-text)] sm:text-xl">
                     {{ $ringkasan['belum_lunas_count'] }} nota
                 </div>
             </div>
-            <div class="kpi-cell p-4 {{ $ringkasan['lewat_jatuh_tempo_count'] > 0 ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : '' }}">
-                <div class="text-xs font-medium text-[var(--color-ink-muted)]">Lewat Jatuh Tempo</div>
-                <div class="tabular mt-1.5 text-xl font-bold {{ $ringkasan['lewat_jatuh_tempo_count'] > 0 ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
+            <div class="kpi-cell p-3 sm:p-4 {{ $ringkasan['lewat_jatuh_tempo_count'] > 0 ? 'border-[var(--color-danger-border)] bg-[var(--color-danger-row)]' : '' }}">
+                <div class="text-[11px] font-medium text-[var(--color-ink-muted)] sm:text-xs">Lewat Jatuh Tempo</div>
+                <div class="tabular mt-1.5 text-base font-bold sm:text-xl {{ $ringkasan['lewat_jatuh_tempo_count'] > 0 ? 'text-[var(--color-danger-text)]' : 'text-[var(--color-ink-primary)]' }}">
                     {{ $ringkasan['lewat_jatuh_tempo_count'] }} nota
                 </div>
             </div>

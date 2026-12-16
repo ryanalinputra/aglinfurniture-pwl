@@ -15,7 +15,7 @@
                     </a>
                 </div>
                 <div class="mt-1.5 flex flex-wrap items-center gap-2.5">
-                    <h1 class="tabular font-mono text-[1.75rem] leading-[1.15] font-bold tracking-[-0.025em] text-[var(--color-ink-primary)]">
+                    <h1 class="tabular font-mono text-[1.25rem] leading-[1.2] font-bold tracking-[-0.02em] text-[var(--color-ink-primary)] sm:text-[1.75rem] sm:leading-[1.15] sm:tracking-[-0.025em]">
                         {{ $transaksi->no_faktur }}
                     </h1>
                     <x-badge-status :status="$transaksi->statusTampilan()" />
@@ -27,18 +27,18 @@
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
+            <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
                 <a
                     href="{{ route('nota.show', $transaksi) }}"
                     target="_blank"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3.5 pl-3 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97]"
+                    class="motion-press inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] border border-[var(--color-border-strong)] bg-white pr-3.5 pl-3 text-xs font-semibold text-[var(--color-ink-primary)] shadow-[var(--shadow-xs)] hover:bg-[var(--color-canvas-cloud)] active:scale-[0.97] sm:h-9"
                 >
                     <x-lucide-printer class="ui-icon size-3.5" stroke-width="1.9" />
                     Lihat Nota PDF
                 </a>
                 <a
                     href="{{ route('nota.download', $transaksi) }}"
-                    class="motion-press inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]"
+                    class="motion-press inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-[var(--color-aglin-navy)] pr-3.5 pl-3 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97] sm:h-9"
                 >
                     <x-lucide-download class="ui-icon size-3.5" stroke-width="1.9" />
                     Unduh Nota A5
@@ -204,7 +204,7 @@
                                 type="submit"
                                 name="status_barang"
                                 value="{{ $opsi->value }}"
-                                class="motion-press inline-flex h-9 items-center rounded-[10px] border px-3.5 text-xs font-semibold transition-colors active:scale-[0.97] {{ $aktif ? 'border-[var(--color-aglin-navy)] bg-[var(--color-aglin-navy)] text-white shadow-[var(--shadow-xs)]' : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]' }}"
+                                class="motion-press inline-flex h-10 items-center rounded-[10px] border px-3.5 text-xs font-semibold transition-colors active:scale-[0.97] sm:h-9 {{ $aktif ? 'border-[var(--color-aglin-navy)] bg-[var(--color-aglin-navy)] text-white shadow-[var(--shadow-xs)]' : 'border-[var(--color-border-strong)] bg-white text-[var(--color-ink-primary)] hover:bg-[var(--color-canvas-cloud)]' }}"
                             >
                                 {{ $opsi->value }}
                             </button>
@@ -215,17 +215,17 @@
                         <summary class="cursor-pointer text-[11px] font-semibold text-[var(--color-ink-secondary)] hover:text-[var(--color-aglin-navy)]">
                             Ganti metode ambil/kirim
                         </summary>
-                        <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="mt-2 flex items-center gap-2">
+                        <form method="POST" action="{{ route('transaksi.status-barang', $transaksi) }}" class="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
                             @csrf
                             @method('PATCH')
-                            <select name="status_barang" class="select h-9 flex-1 px-3 text-xs font-semibold">
+                            <select name="status_barang" class="select h-10 flex-1 px-3 text-xs font-semibold sm:h-9">
                                 @foreach ($statusBarangList as $status)
                                     <option value="{{ $status->value }}" @selected($transaksi->status_barang === $status)>
                                         {{ $status->value }}
                                     </option>
                                 @endforeach
                             </select>
-                            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
+                            <button type="submit" class="motion-press inline-flex h-10 items-center justify-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97] sm:h-9">
                                 Simpan Status
                             </button>
                         </form>
@@ -246,7 +246,7 @@
                                 Setelah pesanan selesai dikirim, ubah status ke <strong>Sudah Dikirim</strong> lalu catat pembayaran di sini.
                             </p>
                         @endif
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
                             <input
                                 type="number"
                                 name="nominal_bayar"
@@ -255,9 +255,9 @@
                                 max="{{ (int) $transaksi->sisa_piutang }}"
                                 value="{{ old('nominal_bayar', (int) $transaksi->sisa_piutang) }}"
                                 required
-                                class="input tabular h-9 flex-1 px-3 text-xs font-semibold"
+                                class="input tabular h-10 flex-1 px-3 text-xs font-semibold sm:h-9"
                             >
-                            <button type="submit" class="motion-press inline-flex h-9 items-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97]">
+                            <button type="submit" class="motion-press inline-flex h-10 items-center justify-center rounded-[10px] bg-[var(--color-aglin-navy)] px-4 text-xs font-semibold text-white shadow-[var(--shadow-xs)] hover:bg-[var(--color-aglin-navy-hover)] active:scale-[0.97] sm:h-9">
                                 {{ $isBayarNanti ? 'Catat Pembayaran' : 'Catat Pelunasan' }}
                             </button>
                         </div>

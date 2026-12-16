@@ -43,12 +43,12 @@
 @endphp
 
 <aside
-    class="nav-rail nav-drawer fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col justify-between bg-[var(--color-shell-mist)] px-3 py-4 shadow-[var(--shadow-md)] min-[961px]:static min-[961px]:w-[76px] min-[961px]:translate-x-0 min-[961px]:items-center min-[961px]:px-0 min-[961px]:py-3.5 min-[961px]:shadow-none"
+    class="nav-rail nav-drawer fixed inset-y-0 left-0 z-40 flex h-[100dvh] w-[264px] flex-col justify-between bg-[var(--color-shell-mist)] px-3 py-4 shadow-[var(--shadow-md)] min-[961px]:static min-[961px]:h-auto min-[961px]:w-[76px] min-[961px]:translate-x-0 min-[961px]:items-center min-[961px]:px-0 min-[961px]:py-3.5 min-[961px]:shadow-none"
     :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full min-[961px]:translate-x-0'"
     aria-label="Navigasi utama"
 >
-    <div class="flex flex-col gap-4 min-[961px]:items-center">
-        <div class="flex items-center justify-between px-1 min-[961px]:justify-center min-[961px]:px-0">
+    <div class="flex min-h-0 flex-1 flex-col gap-4 min-[961px]:items-center">
+        <div class="flex shrink-0 items-center justify-between px-1 min-[961px]:justify-center min-[961px]:px-0">
             <a
                 href="{{ route('home') }}"
                 class="nav-rail-brand flex h-10 w-10 items-center justify-center rounded-[13px] border border-transparent bg-white shadow-[var(--shadow-border)]"
@@ -59,14 +59,14 @@
             <button
                 type="button"
                 x-on:click="sidebarOpen = false"
-                class="motion-press inline-flex h-9 w-9 items-center justify-center rounded-[10px] text-[var(--color-ink-secondary)] hover:bg-white active:scale-[0.97] min-[961px]:hidden"
+                class="motion-press inline-flex h-10 w-10 items-center justify-center rounded-[10px] text-[var(--color-ink-secondary)] hover:bg-white active:scale-[0.97] min-[961px]:hidden"
                 aria-label="Tutup menu"
             >
                 <x-lucide-x class="ui-icon size-[18px]" stroke-width="2" />
             </button>
         </div>
 
-        <nav class="flex flex-col gap-1.5 min-[961px]:items-center">
+        <nav class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain pr-0.5 min-[961px]:items-center min-[961px]:overflow-visible min-[961px]:pr-0">
             @foreach ($visibleGroups as $groupIndex => $items)
                 @if ($groupIndex > 0)
                     <div class="my-1 h-px w-full bg-[var(--color-border-strong)]/60 min-[961px]:w-5"></div>
@@ -80,7 +80,7 @@
                     <a
                         href="{{ route($item['route']) }}"
                         title="{{ $item['title'] }}"
-                        class="nav-rail-btn motion-press group relative flex h-10 items-center gap-3 rounded-[11px] px-3 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0 {{ $active ? 'border border-transparent bg-white text-[var(--color-aglin-navy)] shadow-[var(--shadow-border)]' : 'text-[var(--color-ink-secondary)] hover:bg-white/70 hover:text-[var(--color-ink-primary)]' }}"
+                        class="nav-rail-btn motion-press group relative flex h-11 shrink-0 items-center gap-3 rounded-[11px] px-3 text-sm font-semibold transition-colors duration-150 active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0 {{ $active ? 'border border-transparent bg-white text-[var(--color-aglin-navy)] shadow-[var(--shadow-border)]' : 'text-[var(--color-ink-secondary)] hover:bg-white/70 hover:text-[var(--color-ink-primary)]' }}"
                     >
                         @if ($active)
                             <span class="hidden min-[961px]:block absolute -left-[18px] h-[14px] w-1 rounded-full bg-[var(--color-aglin-navy)]"></span>
@@ -103,13 +103,13 @@
         </nav>
     </div>
 
-    <div class="pt-4 min-[961px]:pt-0">
+    <div class="shrink-0 pt-3 pb-[max(0.25rem,env(safe-area-inset-bottom))] min-[961px]:pt-0 min-[961px]:pb-0">
         <form method="POST" action="{{ route('logout') }}">
             @csrf
             <button
                 type="submit"
                 title="Keluar Sesi"
-                class="rail-logout-btn motion-press flex h-10 w-full items-center gap-3 rounded-[11px] px-3 text-sm font-semibold text-[var(--color-ink-secondary)] transition-colors duration-150 hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger-text)] active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0"
+                class="rail-logout-btn motion-press flex h-11 w-full items-center gap-3 rounded-[11px] px-3 text-sm font-semibold text-[var(--color-ink-secondary)] transition-colors duration-150 hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger-text)] active:scale-[0.97] min-[961px]:h-9 min-[961px]:w-9 min-[961px]:justify-center min-[961px]:px-0"
             >
                 <x-lucide-log-out class="ui-icon size-[16px]" stroke-width="1.9" />
                 <span class="min-[961px]:hidden">Keluar</span>

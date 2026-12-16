@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             KategoriSeeder::class,
             AglinProdukSeeder::class,
+            AglinPaketBundlingSeeder::class,
         ]);
     }
 }
