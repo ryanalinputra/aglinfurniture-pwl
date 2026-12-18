@@ -20,9 +20,7 @@
             ];
         }
 
-        $existingFotoUrl = is_string($paket->foto_paket) && $paket->foto_paket !== ''
-            ? \Illuminate\Support\Facades\Storage::disk('public')->url($paket->foto_paket)
-            : null;
+        $existingFotoUrl = \App\Support\MediaStorage::url($paket->foto_paket);
     @endphp
 
     <div

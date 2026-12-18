@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KatalogController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\NotaController;
 use App\Http\Controllers\Owner\ActivityLogController;
 use App\Http\Controllers\Owner\BarangController;
@@ -23,6 +24,10 @@ use App\Http\Controllers\PelunasanController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\TransaksiController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/media/{path}', [MediaController::class, 'show'])
+    ->where('path', '.*')
+    ->name('media.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
