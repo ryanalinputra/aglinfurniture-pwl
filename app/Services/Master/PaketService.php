@@ -6,6 +6,7 @@ use App\Models\DetailPaket;
 use App\Models\PaketBundling;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Support\MediaStorage;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -66,7 +67,7 @@ class PaketService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                MediaStorage::delete($uploadedPath);
             }
 
             throw $exception;
@@ -160,14 +161,14 @@ class PaketService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                MediaStorage::delete($uploadedPath);
             }
 
             throw $exception;
         }
 
         if ($oldPhotoPath !== null) {
-            Storage::disk('public')->delete($oldPhotoPath);
+            MediaStorage::delete($oldPhotoPath);
         }
 
         return $updated;
@@ -236,7 +237,7 @@ class PaketService
         });
 
         if (is_string($photoToDelete) && $photoToDelete !== '') {
-            Storage::disk('public')->delete($photoToDelete);
+            MediaStorage::delete($photoToDelete);
         }
     }
 
@@ -307,6 +308,8 @@ class PaketService
                 'foto_paket' => 'Gagal menyimpan berkas foto paket.',
             ]);
         }
+
+        MediaStorage::storeUploadedFile($stored, $foto);
 
         return $stored;
     }

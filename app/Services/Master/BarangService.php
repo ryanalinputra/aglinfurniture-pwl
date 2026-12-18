@@ -6,6 +6,7 @@ use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Support\MediaStorage;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
@@ -71,7 +72,7 @@ class BarangService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                MediaStorage::delete($uploadedPath);
             }
 
             throw $exception;
@@ -161,14 +162,14 @@ class BarangService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                MediaStorage::delete($uploadedPath);
             }
 
             throw $exception;
         }
 
         if ($oldPhotoPath !== null) {
-            Storage::disk('public')->delete($oldPhotoPath);
+            MediaStorage::delete($oldPhotoPath);
         }
 
         return $updated;
@@ -224,7 +225,7 @@ class BarangService
         });
 
         if (is_string($photoToDelete) && $photoToDelete !== '') {
-            Storage::disk('public')->delete($photoToDelete);
+            MediaStorage::delete($photoToDelete);
         }
     }
 
@@ -285,6 +286,8 @@ class BarangService
                 'foto_produk' => 'Gagal menyimpan berkas foto produk.',
             ]);
         }
+
+        MediaStorage::storeUploadedFile($stored, $foto);
 
         return $stored;
     }

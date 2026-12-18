@@ -76,9 +76,7 @@
                     @php
                         $isHabis = $item->stok === 0;
                         $isMenipis = $item->stok > 0 && $item->stok <= $item->stok_minimum;
-                        $fotoUrl = is_string($item->foto_produk) && $item->foto_produk !== ''
-                            ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->foto_produk)
-                            : null;
+                        $fotoUrl = \App\Support\MediaStorage::url($item->foto_produk);
                         $labels = $item->kategori?->labelAtributAktif() ?? [];
                     @endphp
                     <div class="space-y-3 p-4 {{ $isHabis ? 'bg-[var(--color-danger-row)]' : '' }}">
@@ -184,9 +182,7 @@
                             @php
                                 $isHabis = $item->stok === 0;
                                 $isMenipis = $item->stok > 0 && $item->stok <= $item->stok_minimum;
-                                $fotoUrl = is_string($item->foto_produk) && $item->foto_produk !== ''
-                                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($item->foto_produk)
-                                    : null;
+                                $fotoUrl = \App\Support\MediaStorage::url($item->foto_produk);
                                 $labels = $item->kategori?->labelAtributAktif() ?? [];
                             @endphp
                             <tr class="transition-colors hover:bg-[#F6F8FB] {{ $isHabis ? 'row-danger bg-[var(--color-danger-row)]' : '' }}">
