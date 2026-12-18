@@ -3,10 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Models\Barang;
+use App\Services\MediaStorageService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Resource barang untuk Kasir — WAJIB tidak pernah menyertakan harga_modal (FR-CAT-04, AC-2.3).
@@ -34,9 +34,7 @@ class BarangKasirResource extends JsonResource
             }
         }
 
-        $fotoUrl = is_string($this->foto_produk) && $this->foto_produk !== ''
-            ? Storage::disk('public')->url($this->foto_produk)
-            : null;
+        $fotoUrl = MediaStorageService::url($this->foto_produk);
 
         return [
             'id_barang' => $this->id_barang,

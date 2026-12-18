@@ -6,17 +6,19 @@ use App\Models\DetailPaket;
 use App\Models\PaketBundling;
 use App\Models\User;
 use App\Services\ActivityLogService;
+use App\Services\MediaStorageService;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class PaketService
 {
+    public function __construct(
+        private readonly MediaStorageService $mediaStorage
+    ) {}
     /**
      * @param  array<string, mixed>  $data
      */
@@ -24,7 +26,9 @@ class PaketService
     {
         $this->ensureOwner($actor);
 
-        $uploadedPath = $foto !== null ? $this->storeFoto($foto) : null;
+        $uploadedPath = $foto !== null
+            ? $this->mediaStorage->storeUploadedImage($foto, 'foto_paket', 'foto paket')
+            : null;
 
         try {
             return DB::transaction(function () use ($actor, $data, $uploadedPath): PaketBundling {
@@ -66,7 +70,7 @@ class PaketService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                $this->mediaStorage->delete($uploadedPath);
             }
 
             throw $exception;
@@ -80,7 +84,9 @@ class PaketService
     {
         $this->ensureOwner($actor);
 
-        $uploadedPath = $foto !== null ? $this->storeFoto($foto) : null;
+        $uploadedPath = $foto !== null
+            ? $this->mediaStorage->storeUploadedImage($foto, 'foto_paket', 'foto paket')
+            : null;
         $oldPhotoPath = null;
 
         try {
@@ -160,14 +166,14 @@ class PaketService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                Storage::disk('public')->delete($uploadedPath);
+                $this->mediaStorage->delete($uploadedPath);
             }
 
             throw $exception;
         }
 
         if ($oldPhotoPath !== null) {
-            Storage::disk('public')->delete($oldPhotoPath);
+            $this->mediaStorage->delete($oldPhotoPath);
         }
 
         return $updated;
@@ -236,7 +242,7 @@ class PaketService
         });
 
         if (is_string($photoToDelete) && $photoToDelete !== '') {
-            Storage::disk('public')->delete($photoToDelete);
+            $this->mediaStorage->delete($photoToDelete);
         }
     }
 
@@ -288,27 +294,6 @@ class PaketService
         }
 
         return $map;
-    }
-
-    private function storeFoto(UploadedFile $foto): string
-    {
-        $ext = strtolower((string) $foto->extension());
-        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
-            throw ValidationException::withMessages([
-                'foto_paket' => 'Format foto paket harus jpg, jpeg, png, atau webp.',
-            ]);
-        }
-
-        $filename = Str::uuid()->toString().'.'.$ext;
-        $stored = Storage::disk('public')->putFileAs('paket', $foto, $filename);
-
-        if ($stored === false) {
-            throw ValidationException::withMessages([
-                'foto_paket' => 'Gagal menyimpan berkas foto paket.',
-            ]);
-        }
-
-        return $stored;
     }
 
     private function nullableTrim(mixed $value): ?string

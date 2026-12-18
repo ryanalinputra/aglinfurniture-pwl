@@ -243,9 +243,11 @@ class MasterDataPhase2Test extends TestCase
 
         $barang = Barang::query()->where('nama_barang', 'Lemari Pakaian 3 Pintu')->firstOrFail();
         $this->assertNotNull($barang->foto_produk);
-        $this->assertStringStartsWith('produk/', $barang->foto_produk);
+        $this->assertStringStartsWith('media/', $barang->foto_produk);
         $this->assertStringNotContainsString('lemari-asli', $barang->foto_produk);
-        Storage::disk('public')->assertExists($barang->foto_produk);
+        $this->assertDatabaseHas('media_files', [
+            'id' => substr($barang->foto_produk, strlen('media/')),
+        ]);
     }
 
     public function test_edit_barang_tidak_menyediakan_atau_mengubah_stok_dan_mencatat_log_perubahan_harga(): void
