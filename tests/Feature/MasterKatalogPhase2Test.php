@@ -69,11 +69,9 @@ class MasterKatalogPhase2Test extends TestCase
         $paket = PaketBundling::query()->where('nama_paket', 'Paket Kamar Utama')->firstOrFail();
 
         $this->assertNotNull($paket->foto_paket);
-        $this->assertStringStartsWith('media/', $paket->foto_paket);
+        $this->assertStringStartsWith('paket/', $paket->foto_paket);
         $this->assertStringNotContainsString('paket-kamar', $paket->foto_paket);
-        $this->assertDatabaseHas('media_files', [
-            'id' => substr($paket->foto_paket, strlen('media/')),
-        ]);
+        Storage::disk('public')->assertExists($paket->foto_paket);
 
         // AC-2.4: barang A stok 7 (butuh 2 -> 3), barang B stok 5 (butuh 1 -> 5) => min = 3
         $this->assertSame(3, $paket->stokEfektif());

@@ -6,7 +6,9 @@
             2 => (string) old('nilai_atribut_2', $barang->nilai_atribut_2 ?? ''),
             3 => (string) old('nilai_atribut_3', $barang->nilai_atribut_3 ?? ''),
         ];
-        $existingFotoUrl = \App\Services\MediaStorageService::url($barang->foto_produk);
+        $existingFotoUrl = is_string($barang->foto_produk) && $barang->foto_produk !== ''
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($barang->foto_produk)
+            : null;
     @endphp
 
     <div

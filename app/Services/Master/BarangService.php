@@ -6,19 +6,17 @@ use App\Models\Barang;
 use App\Models\Kategori;
 use App\Models\User;
 use App\Services\ActivityLogService;
-use App\Services\MediaStorageService;
 use App\Support\Money;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class BarangService
 {
-    public function __construct(
-        private readonly MediaStorageService $mediaStorage
-    ) {}
     /**
      * @param  array<string, mixed>  $data
      */
@@ -26,9 +24,7 @@ class BarangService
     {
         $this->ensureOwner($actor);
 
-        $uploadedPath = $foto !== null
-            ? $this->mediaStorage->storeUploadedImage($foto, 'foto_produk', 'foto produk')
-            : null;
+        $uploadedPath = $foto !== null ? $this->storeFoto($foto) : null;
 
         try {
             return DB::transaction(function () use ($actor, $data, $uploadedPath): Barang {
@@ -75,7 +71,7 @@ class BarangService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                $this->mediaStorage->delete($uploadedPath);
+                Storage::disk('public')->delete($uploadedPath);
             }
 
             throw $exception;
@@ -89,9 +85,7 @@ class BarangService
     {
         $this->ensureOwner($actor);
 
-        $uploadedPath = $foto !== null
-            ? $this->mediaStorage->storeUploadedImage($foto, 'foto_produk', 'foto produk')
-            : null;
+        $uploadedPath = $foto !== null ? $this->storeFoto($foto) : null;
         $oldPhotoPath = null;
 
         try {
@@ -167,14 +161,14 @@ class BarangService
             });
         } catch (Throwable $exception) {
             if ($uploadedPath !== null) {
-                $this->mediaStorage->delete($uploadedPath);
+                Storage::disk('public')->delete($uploadedPath);
             }
 
             throw $exception;
         }
 
         if ($oldPhotoPath !== null) {
-            $this->mediaStorage->delete($oldPhotoPath);
+            Storage::disk('public')->delete($oldPhotoPath);
         }
 
         return $updated;
@@ -230,7 +224,7 @@ class BarangService
         });
 
         if (is_string($photoToDelete) && $photoToDelete !== '') {
-            $this->mediaStorage->delete($photoToDelete);
+            Storage::disk('public')->delete($photoToDelete);
         }
     }
 
@@ -272,6 +266,27 @@ class BarangService
                 'nama_barang' => 'Barang dengan kombinasi kategori, nama barang, dan tipe yang sama sudah terdaftar.',
             ]);
         }
+    }
+
+    private function storeFoto(UploadedFile $foto): string
+    {
+        $ext = strtolower((string) $foto->extension());
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp'], true)) {
+            throw ValidationException::withMessages([
+                'foto_produk' => 'Format foto produk harus jpg, jpeg, png, atau webp.',
+            ]);
+        }
+
+        $filename = Str::uuid()->toString().'.'.$ext;
+        $stored = Storage::disk('public')->putFileAs('produk', $foto, $filename);
+
+        if ($stored === false) {
+            throw ValidationException::withMessages([
+                'foto_produk' => 'Gagal menyimpan berkas foto produk.',
+            ]);
+        }
+
+        return $stored;
     }
 
     private function nullableTrim(mixed $value): ?string

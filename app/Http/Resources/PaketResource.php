@@ -3,10 +3,10 @@
 namespace App\Http\Resources;
 
 use App\Models\PaketBundling;
-use App\Services\MediaStorageService;
 use App\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Resource paket bundling — menyembunyikan total_modal saat diakses oleh Kasir.
@@ -22,7 +22,9 @@ class PaketResource extends JsonResource
     {
         $isOwner = (bool) $request->user()?->isOwner();
         $stokEfektif = $this->stokEfektif();
-        $fotoUrl = MediaStorageService::url($this->foto_paket);
+        $fotoUrl = is_string($this->foto_paket) && $this->foto_paket !== ''
+            ? Storage::disk('public')->url($this->foto_paket)
+            : null;
 
         $komponen = $this->detailPaket
             ->map(function ($detail): array {

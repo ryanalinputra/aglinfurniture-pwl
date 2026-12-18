@@ -76,7 +76,9 @@
                             @php
                                 $stokEfektif = $paket->stokEfektif();
                                 $totalModal = $paket->hitungTotalModalPaket();
-                                $fotoUrl = \App\Services\MediaStorageService::url($paket->foto_paket);
+                                $fotoUrl = is_string($paket->foto_paket) && $paket->foto_paket !== ''
+                                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($paket->foto_paket)
+                                    : null;
                             @endphp
                             <tr class="transition-colors hover:bg-[#F6F8FB] {{ ! $paket->status_aktif ? 'bg-[var(--color-canvas-cloud)]/60' : '' }}">
                                 <td class="px-4 py-3">
